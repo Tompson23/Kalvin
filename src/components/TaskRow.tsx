@@ -1,0 +1,164 @@
+import { useRef, useState } from 'react';
+import { CalendarArrowUp, Clock, Flag, ListChecks, Repeat, Trash2, AlignLeft } from 'lucide-react';
+import { Task } from '../types';
+import { actions, AREA_COLOR, useStore } from '../store';
+import { isDoneOn } from '../logic';
+import { addDays, fmtDuration, relativeLabel, todayKey } from '../date';
+import { haptic, nav } from '../ui';
+import { Check } from './ui';
+import { Icon } from './Icon';
+
+export const PRIO_COLOR = ['', '#60a5fa', '#fbbf24', '#fb7185'];
+
+export function PrioFlag({ p }: { p: number }) {
+  if (!p) return null;
+  return (
+    <span style={{ color: PRIO_COLOR[p] }}>
+      <Flag size={11} fill={PRIO_COLOR[p]} />
+    </span>
+  );
+}
+
+export function TaskRow({
+  task, date, showDate, hideProject, compact,
+}: { task: Task; date: string | null; showDate?: boolean; hideProject?: boolean; compact?: boolean }) {
+  const project = useStore((s) => (task.projectId ? s.projects.find((p) => p.id === task.projectId) : undefined));
+  const category = useStore((s) => (task.categoryId ? s.categories.find((c) => c.id === task.categoryId) : undefined));
+  const goal = useStore((s) => (task.goalId ? s.goals.find((g) => g.id === task.goalId) : undefined));
+  const done = isDoneOn(task, date);
+  const color = project?.color || category?.color || AREA_COLOR[task.area];
+
+  const [dx, setDx] = useState(0);
+  const [drag, setDrag] = useState(false);
+  const start = useRef<{ x: number; y: number; locked: null | 'x' | 'y' } | null>(null);
+  const openW = 152;
+
+  const onToggle = () => {
+    const wasDone = done;
+    actions.toggleTask(task.id, date);
+    if (!wasDone) {
+      if (task.goalId || project?.goalId) nav.toast('Progres obiectiv actualizat ✦');
+    }
+  };
+
+  const subDone = task.subtasks.filter((s) => s.done).length;
+  const today = todayKey();
+  const overdue = task.repeat === 'none' && task.date && task.date < today && !done;
+
+  return (
+    <div className="swipe">
+      <div className="swipe-actions" style={{ visibility: dx < 0 ? 'visible' : 'hidden' }}>
+        <button
+          style={{ background: 'linear-gradient(135deg,#6366f1,#4338ca)' }}
+          onClick={() => {
+            if (task.repeat === 'none') actions.moveTask(task.id, addDays(date && date >= today ? date : today, 1));
+            setDx(0);
+            nav.toast(task.repeat === 'none' ? 'Mutat pe mâine' : 'Taskurile recurente nu se mută');
+          }}
+        >
+          <CalendarArrowUp size={20} />
+          Mâine
+        </button>
+        <button
+          style={{ background: 'linear-gradient(135deg,#fb7185,#e11d48)' }}
+          onClick={() => {
+            haptic(20);
+            actions.deleteTask(task.id);
+            nav.toast('Task șters');
+          }}
+        >
+          <Trash2 size={20} />
+          Șterge
+        </button>
+      </div>
+      <div
+        className={`task ${done ? 'done' : ''} ${drag ? 'dragging' : ''}`}
+        style={{ transform: `translateX(${dx}px)` }}
+        onTouchStart={(e) => {
+          start.current = { x: e.touches[0].clientX - dx, y: e.touches[0].clientY, locked: null };
+        }}
+        onTouchMove={(e) => {
+          const s = start.current;
+          if (!s) return;
+          const x = e.touches[0].clientX - s.x;
+          const y = e.touches[0].clientY - s.y;
+          if (!s.locked) {
+            if (Math.abs(x) > 8 || Math.abs(y) > 8) s.locked = Math.abs(x) > Math.abs(y) ? 'x' : 'y';
+            else return;
+          }
+          if (s.locked === 'x') {
+            setDrag(true);
+            setDx(Math.max(-openW - 30, Math.min(0, x)));
+          }
+        }}
+        onTouchEnd={() => {
+          if (start.current?.locked === 'x') {
+            setDx(dx < -openW / 2 ? -openW : 0);
+            if (dx < -openW / 2) haptic();
+          }
+          setDrag(false);
+          start.current = null;
+        }}
+        onClick={() => {
+          if (dx !== 0) {
+            setDx(0);
+            return;
+          }
+          nav.open({ kind: 'task', task, isNew: false });
+        }}
+      >
+        <div className="bar" style={{ background: color, boxShadow: `0 0 10px ${color}` }} />
+        <Check on={done} color={color} onToggle={onToggle} />
+        <div className="grow">
+          <div className="title">{task.title || 'Fără titlu'}</div>
+          {!compact && (
+            <div className="meta">
+              {task.time && (
+                <span>
+                  <Clock size={11} /> {task.time} · {fmtDuration(task.duration)}
+                </span>
+              )}
+              {showDate && (
+                <span style={overdue ? { color: 'var(--bad)' } : undefined}>{relativeLabel(task.date)}</span>
+              )}
+              {project && !hideProject && (
+                <span>
+                  <Icon name={project.icon} size={11} color={project.color} /> {project.name}
+                </span>
+              )}
+              {category && (
+                <span>
+                  <Icon name={category.icon} size={11} color={category.color} /> {category.name}
+                </span>
+              )}
+              {goal && (
+                <span style={{ color: goal.color }}>
+                  <Icon name={goal.icon} size={11} /> {goal.title}
+                </span>
+              )}
+              {task.repeat !== 'none' && (
+                <span>
+                  <Repeat size={11} />
+                </span>
+              )}
+              {task.subtasks.length > 0 && (
+                <span>
+                  <ListChecks size={11} /> {subDone}/{task.subtasks.length}
+                </span>
+              )}
+              {task.notes && (
+                <span>
+                  <AlignLeft size={11} />
+                </span>
+              )}
+              {task.status === 'doing' && task.repeat === 'none' && !done && (
+                <span style={{ color: '#fbbf24' }}>● În lucru</span>
+              )}
+            </div>
+          )}
+        </div>
+        <PrioFlag p={task.priority} />
+      </div>
+    </div>
+  );
+}
