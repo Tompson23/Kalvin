@@ -70,8 +70,8 @@ export function Calendar() {
       <AreaChips value={filter} onChange={setFilter} />
 
       {mode === 'month' && (
-        <>
-          <div className="glass card" style={{ marginTop: 14, padding: 12 }}>
+        <div className="cal-layout">
+          <div className="glass card cal-card" style={{ marginTop: 14, padding: 12 }}>
             <div className="cal-head">
               {WEEKDAYS_MON_FIRST.map((d) => <span key={d}>{WEEKDAYS_SHORT[d]}</span>)}
             </div>
@@ -94,6 +94,14 @@ export function Calendar() {
                       {w > 0 && <i style={{ background: AREA_COLOR.work, opacity: Math.min(1, 0.45 + w * 0.18) }} />}
                       {p > 0 && <i style={{ background: AREA_COLOR.personal, opacity: Math.min(1, 0.45 + p * 0.18) }} />}
                     </span>
+                    <span className="cell-titles">
+                      {occ.slice(0, 3).map((o) => (
+                        <span key={o.task.id} className={o.done ? 'done' : ''} style={{ ['--c' as string]: o.task.area === 'work' ? AREA_COLOR.work : AREA_COLOR.personal }}>
+                          {o.task.time ? `${o.task.time} ` : ''}{o.task.title}
+                        </span>
+                      ))}
+                      {occ.length > 3 && <span className="more">+{occ.length - 3}</span>}
+                    </span>
                     {occ.length > 0 && k <= today && (
                       <span className="heat"><i style={{ width: `${(done / occ.length) * 100}%` }} /></span>
                     )}
@@ -102,8 +110,10 @@ export function Calendar() {
               })}
             </div>
           </div>
-          <DayAgenda date={sel} occ={selOcc} onOpenDay={() => setMode('day')} />
-        </>
+          <div className="cal-agenda">
+            <DayAgenda date={sel} occ={selOcc} onOpenDay={() => setMode('day')} />
+          </div>
+        </div>
       )}
 
       {mode === 'week' && (
@@ -121,11 +131,12 @@ export function Calendar() {
             })}
           </div>
           <WeekSummary days={weekDays} filter={filter} />
+          <div className="week-cols">
           {weekDays.map((k) => {
             const occ = occurrencesOn(tasks, k, filter);
             const done = occ.filter((o) => o.done).length;
             return (
-              <div key={k}>
+              <div key={k} className="week-col">
                 <div className="day-group-title">
                   <b style={{ color: k === today ? 'var(--accent)' : undefined }}>
                     {weekdayLong(k)} <span className="faint" style={{ fontWeight: 400 }}>{fromKey(k).getDate()}</span>
@@ -138,6 +149,7 @@ export function Calendar() {
               </div>
             );
           })}
+          </div>
         </>
       )}
 

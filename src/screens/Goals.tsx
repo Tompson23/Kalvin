@@ -33,7 +33,7 @@ export function Goals() {
         </div>
       </div>
       <AreaChips value={filter} onChange={setFilter} />
-      <div style={{ marginTop: 16 }}>
+      <div className="card-grid wide" style={{ marginTop: 16 }}>
         {goals.map((g) => <GoalCard key={g.id} g={g} />)}
       </div>
       {goals.length === 0 && (
@@ -68,6 +68,7 @@ function GoalCard({ g }: { g: Goal }) {
     <button
       className="goal-card"
       style={{
+        ['--hc' as string]: g.color,
         background: `radial-gradient(130% 130% at 100% 0%, ${alpha(g.color, 0.45)}, transparent 55%), linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.025))`,
         border: '1px solid rgba(255,255,255,.1)',
         boxShadow: `inset 0 1px 0 rgba(255,255,255,.1), 0 24px 50px -30px ${g.color}`,
@@ -124,8 +125,9 @@ export function GoalDetail({ id }: { id: string }) {
       </div>
 
       <div
-        className="hero"
+        className="hero tinted"
         style={{
+          ['--hc' as string]: g.color,
           textAlign: 'center',
           background: `radial-gradient(90% 80% at 50% 0%, ${alpha(g.color, 0.65)}, transparent 70%), linear-gradient(170deg, #1d1840, #0f0c24)`,
           boxShadow: `inset 0 1px 0 rgba(255,255,255,.18), 0 30px 60px -30px ${g.color}`,

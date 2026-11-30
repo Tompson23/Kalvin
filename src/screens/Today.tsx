@@ -82,6 +82,8 @@ export function Today() {
         </div>
       </div>
 
+      <div className="today-grid">
+      <div className="today-side">
       {/* Hero */}
       <div className="hero">
         <div className="row between" style={{ alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
@@ -155,7 +157,7 @@ export function Today() {
                   }}
                 >
                   <svg className="ring" width="64" height="64">
-                    <circle cx="32" cy="32" r={r} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
+                    <circle cx="32" cy="32" r={r} fill="none" style={{ stroke: 'var(--track)' }} strokeWidth="3" />
                     <circle
                       cx="32" cy="32" r={r} fill="none" stroke={h.color} strokeWidth="3" strokeLinecap="round"
                       strokeDasharray={circ} strokeDashoffset={circ - (circ * Math.min(c, h.perDay)) / h.perDay}
@@ -175,6 +177,8 @@ export function Today() {
         </div>
       )}
 
+      </div>
+      <div className="today-main">
       {/* Tasks */}
       <div className="row between" style={{ marginTop: 22, marginBottom: 12, gap: 12 }}>
         <Segmented
@@ -228,6 +232,8 @@ export function Today() {
           <Timeline date={today} filter={filter} />
         </div>
       )}
+      </div>
+      </div>
     </div>
   );
 }

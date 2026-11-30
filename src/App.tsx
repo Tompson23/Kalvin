@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { BarChart3, CalendarDays, FolderKanban, Plus, Sun, Target } from 'lucide-react';
-import { actions, newTask, useStore } from './store';
+import { BarChart3, CalendarDays, FolderKanban, Inbox, Plus, Settings2, Sun, Target } from 'lucide-react';
+import { actions, getState, hasContent, newTask, useStore } from './store';
 import { haptic, nav, Tab, useUI } from './ui';
+import { useSession } from './sync';
+import { cloudEnabled } from './firebase';
 import { Today } from './screens/Today';
 import { Calendar } from './screens/Calendar';
 import { InboxScreen, ProjectDetail, Projects } from './screens/Projects';
@@ -9,7 +11,9 @@ import { GoalDetail, Goals } from './screens/Goals';
 import { Stats } from './screens/Stats';
 import { TaskEditor } from './components/TaskEditor';
 import { GoalEditor, HabitEditor, ProjectEditor, SettingsSheet } from './components/Editors';
-import { getState } from './store';
+import { AuthScreen, Splash } from './components/AuthScreen';
+import { Icon } from './components/Icon';
+import { Avatar, SyncBadge } from './components/Avatar';
 
 const TABS: { id: Tab; label: string; icon: typeof Sun }[] = [
   { id: 'today', label: 'Azi', icon: Sun },
@@ -19,14 +23,85 @@ const TABS: { id: Tab; label: string; icon: typeof Sun }[] = [
   { id: 'stats', label: 'Statistici', icon: BarChart3 },
 ];
 
+function useTheme() {
+  const theme = useStore((s) => s.settings.theme);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    const meta = document.querySelector('meta[name=theme-color]');
+    meta?.setAttribute('content', theme === 'clean' ? '#f4f5f7' : '#07060f');
+  }, [theme]);
+}
+
 export default function App() {
+  useTheme();
+  const status = useSession((s) => s.status);
+  const sync = useSession((s) => s.sync);
+  const onboarded = useStore((s) => s.settings.onboarded);
+  const empty = useStore((s) => !hasContent(s));
+
+  if (status === 'loading') return <Shell><Splash /></Shell>;
+  if (status === 'signedOut') return <Shell><AuthScreen /></Shell>;
+  // conectat, dar datele din cloud încă se încarcă pe un dispozitiv nou
+  if (status === 'signedIn' && sync === 'loading' && empty && !onboarded) return <Shell><Splash /></Shell>;
+  return <Main />;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <div className="aurora"><i /><i /><i /></div>
+      {children}
+    </>
+  );
+}
+
+export function quickAdd() {
+  haptic(12);
+  const s = getState();
+  const r = nav.get().stack[nav.get().stack.length - 1];
+  if (r?.name === 'project') {
+    const p = s.projects.find((x) => x.id === r.id);
+    nav.open({ kind: 'task', isNew: true, task: newTask({ projectId: r.id, area: p?.area || 'work', date: null }) });
+  } else if (r?.name === 'goal') {
+    const g = s.goals.find((x) => x.id === r.id);
+    nav.open({ kind: 'task', isNew: true, task: newTask({ goalId: r.id, area: g?.area || 'personal' }) });
+  } else if (r?.name === 'inbox') {
+    nav.open({ kind: 'task', isNew: true, task: newTask({ date: null }) });
+  } else {
+    nav.open({ kind: 'task', isNew: true, task: newTask() });
+  }
+}
+
+function Main() {
   const tab = useUI((u) => u.tab);
   const stack = useUI((u) => u.stack);
   const sheet = useUI((u) => u.sheet);
   const toast = useUI((u) => u.toast);
+  const toastId = useUI((u) => u.toastId);
   const confetti = useUI((u) => u.confetti);
   const onboarded = useStore((s) => s.settings.onboarded);
   const route = stack[stack.length - 1];
+
+  // scurtături desktop: N = task nou, 1-5 = taburi, Esc = închide
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (nav.get().sheet) nav.close();
+        else if (nav.get().stack.length) nav.pop();
+        return;
+      }
+      const t = e.target as HTMLElement;
+      if (t.closest('input, textarea, select, [contenteditable]')) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (nav.get().sheet) return;
+      else if (e.key === 'n' || e.key === 'N') {
+        e.preventDefault();
+        quickAdd();
+      } else if (/^[1-5]$/.test(e.key)) nav.tab(TABS[+e.key - 1].id);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   let screen;
   if (route?.name === 'project') screen = <ProjectDetail key={'p' + route.id} id={route.id} />;
@@ -38,28 +113,12 @@ export default function App() {
   else if (tab === 'goals') screen = <Goals key="goals" />;
   else screen = <Stats key="stats" />;
 
-  const quickAdd = () => {
-    haptic(12);
-    const s = getState();
-    const r = route;
-    if (r?.name === 'project') {
-      const p = s.projects.find((x) => x.id === r.id);
-      nav.open({ kind: 'task', isNew: true, task: newTask({ projectId: r.id, area: p?.area || 'work', goalId: null, date: null }) });
-    } else if (r?.name === 'goal') {
-      const g = s.goals.find((x) => x.id === r.id);
-      nav.open({ kind: 'task', isNew: true, task: newTask({ goalId: r.id, area: g?.area || 'personal' }) });
-    } else if (r?.name === 'inbox') {
-      nav.open({ kind: 'task', isNew: true, task: newTask({ date: null }) });
-    } else {
-      nav.open({ kind: 'task', isNew: true, task: newTask() });
-    }
-  };
-
   return (
     <>
       <div className="aurora"><i /><i /><i /></div>
       <div className="app">
-        {screen}
+        <Sidebar />
+        <main className="main">{screen}</main>
         <nav className="tabbar">
           {TABS.map((t) => {
             const I = t.icon;
@@ -93,23 +152,92 @@ export default function App() {
       {sheet?.kind === 'habit' && <HabitEditor key={sheet.habit.id} initial={sheet.habit} isNew={sheet.isNew} />}
       {sheet?.kind === 'settings' && <SettingsSheet />}
 
-      {toast && <div className="toast" key={toast + Date.now()}>{toast}</div>}
+      {toast && <div className="toast" key={toastId}>{toast}</div>}
       {confetti > 0 && <Confetti key={confetti} />}
       {!onboarded && <Onboarding />}
     </>
   );
 }
 
+/* ───────── Sidebar (desktop) ───────── */
+function Sidebar() {
+  const tab = useUI((u) => u.tab);
+  const stack = useUI((u) => u.stack);
+  const route = stack[stack.length - 1];
+  const projects = useStore((s) => s.projects.filter((p) => !p.archived));
+  const inboxCount = useStore((s) => s.tasks.filter((t) => !t.date && t.status !== 'done').length);
+  const name = useStore((s) => s.settings.name);
+  const user = useSession((s) => s.user);
+  const sync = useSession((s) => s.sync);
+
+  return (
+    <aside className="sidebar">
+      <div className="brand">
+        <img src="./icon-192.png" alt="" />
+        <span>Kalvin</span>
+      </div>
+      <button className="btn primary block" onClick={quickAdd}>
+        <Plus size={17} /> Task nou <kbd>N</kbd>
+      </button>
+
+      <div className="side-label">Meniu</div>
+      {TABS.map((t, i) => {
+        const I = t.icon;
+        const on = tab === t.id && !route;
+        return (
+          <button key={t.id} className={`side-item ${on ? 'on' : ''}`} onClick={() => nav.tab(t.id)}>
+            <I size={18} /> <span className="grow">{t.label}</span> <kbd>{i + 1}</kbd>
+          </button>
+        );
+      })}
+      <button className={`side-item ${route?.name === 'inbox' ? 'on' : ''}`} onClick={() => { nav.tab('projects'); nav.push({ name: 'inbox' }); }}>
+        <Inbox size={18} /> <span className="grow">Inbox</span> {inboxCount > 0 && <span className="count">{inboxCount}</span>}
+      </button>
+
+      {projects.length > 0 && (
+        <>
+          <div className="side-label">Proiecte</div>
+          <div className="side-projects">
+            {projects.map((p) => (
+              <button
+                key={p.id}
+                className={`side-item ${route?.name === 'project' && route.id === p.id ? 'on' : ''}`}
+                onClick={() => { nav.tab('projects'); nav.push({ name: 'project', id: p.id }); }}
+              >
+                <Icon name={p.icon} size={16} color={p.color} /> <span className="grow ellipsis">{p.name}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="side-foot">
+        <button className="side-user" onClick={() => nav.open({ kind: 'settings' })}>
+          <Avatar size={34} />
+          <div className="grow" style={{ minWidth: 0 }}>
+            <div className="ellipsis" style={{ fontWeight: 600, fontSize: 14 }}>{name || user?.name || 'Kalvin'}</div>
+            <div className="ellipsis tiny faint row" style={{ gap: 4 }}>
+              {cloudEnabled ? <SyncBadge sync={sync} /> : 'Mod local'}
+            </div>
+          </div>
+          <Settings2 size={17} className="faint" />
+        </button>
+      </div>
+    </aside>
+  );
+}
+
 function Onboarding() {
-  const [name, setName] = useState('');
+  const user = useSession((s) => s.user);
+  const [name, setName] = useState(user?.name || '');
   return (
     <div className="onboard">
       <div className="aurora"><i /><i /><i /></div>
-      <div style={{ position: 'relative', zIndex: 1 }}>
+      <div className="onboard-inner">
         <div className="logo-orb" />
-        <h1>Kalvin</h1>
+        <h1>{user?.name ? `Salut, ${user.name.split(' ')[0]}!` : 'Kalvin'}</h1>
         <p>Taskuri, proiecte, obiective și obiceiuri — work și personal, într-un singur loc. Bifează și vezi cum crește progresul.</p>
-        <input className="input" placeholder="Cum te numești?" value={name} onChange={(e) => setName(e.target.value)} style={{ marginBottom: 12 }} />
+        <input className="input" placeholder="Cum să-ți spun?" value={name} onChange={(e) => setName(e.target.value)} style={{ marginBottom: 12 }} />
         <button className="btn primary block" onClick={() => actions.loadDemo(name.trim())}>
           Începe cu date demo
         </button>
@@ -117,7 +245,7 @@ function Onboarding() {
           Pornesc de la zero
         </button>
         <p className="tiny faint" style={{ textAlign: 'center', margin: '18px 0 0' }}>
-          Sfat: în Safari apasă Share → „Add to Home Screen” ca să-l ai ca aplicație.
+          Pe iPhone: în Safari apasă Share → „Add to Home Screen” ca să-l ai ca aplicație.
         </p>
       </div>
     </div>
@@ -134,7 +262,7 @@ function Confetti() {
     c.width = innerWidth * dpr;
     c.height = innerHeight * dpr;
     ctx.scale(dpr, dpr);
-    const colors = ['#8b7bff', '#c35cff', '#6d7bff', '#e85bd0', '#34d399', '#fbbf24', '#ffffff'];
+    const colors = ['#8b7bff', '#c35cff', '#6d7bff', '#e85bd0', '#34d399', '#fbbf24', '#1f9d55'];
     const parts = Array.from({ length: 140 }, () => ({
       x: innerWidth / 2 + (Math.random() - 0.5) * 80,
       y: innerHeight * 0.35,

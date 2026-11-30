@@ -58,7 +58,7 @@ export function Projects() {
         list.length === 0 && filter === 'all' ? null : (
           <div key={label}>
             <div className="section-title"><span>{label}</span><span className="tiny">{list.length}</span></div>
-            {list.map((p) => <ProjectCard key={p.id} p={p} />)}
+            <div className="card-grid">{list.map((p) => <ProjectCard key={p.id} p={p} />)}</div>
             {list.length === 0 && (
               <Empty icon={<FolderPlus size={24} />} title="Niciun proiect" sub="Creează primul proiect cu butonul de sus." />
             )}
@@ -137,8 +137,9 @@ export function ProjectDetail({ id }: { id: string }) {
       </div>
 
       <div
-        className="hero"
+        className="hero tinted"
         style={{
+          ['--hc' as string]: p.color,
           background: `radial-gradient(120% 140% at 100% 0%, ${alpha(p.color, 0.7)}, transparent 60%), radial-gradient(100% 120% at 0% 100%, ${alpha(p.color, 0.3)}, transparent 60%), linear-gradient(160deg, #1d1840, #120e2a)`,
           boxShadow: `inset 0 1px 0 rgba(255,255,255,.18), 0 30px 60px -30px ${p.color}`,
         }}

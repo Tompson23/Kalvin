@@ -1,31 +1,48 @@
 # Kalvin
 
-Task manager premium pentru iPhone — taskuri, proiecte, obiective și obiceiuri, work & personal.
-Aplicație web instalabilă (PWA): rulează pe ecran complet, offline, cu iconiță pe Home Screen.
+Task manager premium pentru iPhone și desktop: taskuri, proiecte, obiective și obiceiuri, work și personal.
+Aplicație web instalabilă (PWA), cu conturi și sincronizare în timp real între dispozitive.
 
 ## Funcții
 
-- **Azi** — progresul zilei (%), split Work / Personal, obiceiuri zilnice (apă, gym, meditație…), restante, listă sau **timeline pe ore**
-- **Calendar** — vizualizare lună, săptămână și zi (timeline), cu filtru Work / Personal
-- **Proiecte** — pe Work și Personal, progres per proiect, vizualizare **listă** sau **board (Kanban)**, Inbox pentru taskuri fără dată
-- **Obiective** — leagă taskuri și proiecte de un obiectiv; procentul crește la fiecare bifă, cu termen limită și „următorul pas”
-- **Statistici** — taskuri bifate, rată de finalizare, trend față de perioada anterioară, streak, timp focus, activitate pe zile, Work vs Personal, cea mai bună zi/oră, categorii, obiective, proiecte, heatmap obiceiuri
-- Taskuri cu dată, oră, durată, recurență (zilnic, zile lucrătoare, săptămânal pe zile alese, lunar), prioritate, categorie, checklist, notițe, status
-- Swipe stânga pe un task → Mâine / Șterge
-- Backup export / import JSON, date demo
+- **Conturi**: Sign in with Apple, Google, email și parolă (cu resetare de parolă). Datele sunt salvate pe utilizator.
+- **Sincronizare în timp real** între telefon, desktop și taburi; funcționează și offline și se sincronizează la reconectare.
+- **Teme**: Aurora Glass (întunecat, sticlă) și Clean Light (luminos, alb și verde); tema se sincronizează pe toate dispozitivele.
+- **Mobil**: tab bar jos, buton +, sheet-uri cu gesturi, swipe pe taskuri.
+- **Desktop**: bară laterală cu proiecte, layout pe coloane, calendar lunar cu titlurile taskurilor, ferestre modale, scurtături (N task nou, 1–5 secțiuni, Esc închide).
+- **Azi**: progresul zilei, Work / Personal, obiceiuri, restante, listă sau timeline pe ore.
+- **Calendar**: lună, săptămână, zi.
+- **Proiecte**: listă sau board Kanban, Inbox.
+- **Obiective**: procent care crește la fiecare bifă, termen limită, următorul pas.
+- **Statistici**: rată de finalizare, trend, streak, timp de focus, activitate, categorii, heatmap obiceiuri.
 
-## Instalare pe iPhone
+## Configurare Firebase (o singură dată)
 
-1. Deschide linkul aplicației în **Safari**
-2. Share → **Add to Home Screen**
-3. Deschide Kalvin de pe Home Screen
+1. [console.firebase.google.com](https://console.firebase.google.com) → **Add project** (de ex. `kalvin-app`).
+2. **Build → Authentication → Get started → Sign-in method**: activează **Email/Password** și **Google**.
+   Pentru **Apple** e nevoie de un cont Apple Developer (Services ID + key).
+3. **Authentication → Settings → Authorized domains**: adaugă `tompson23.github.io`.
+4. **Build → Firestore Database → Create database** (production mode), apoi tab-ul **Rules**: lipește conținutul din `firestore.rules` → **Publish**.
+5. **Project settings → General → Your apps → Web (</>)** → copiază `firebaseConfig` în `src/firebase.config.ts`
+   (sau ca variabile de repo `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID` etc.).
 
-Datele se salvează local pe telefon (fă backup din Setări).
+Fără configurare, aplicația merge în **mod local** (fără cont, datele doar pe dispozitiv).
+
+### Login Google/Apple din aplicația instalată pe iPhone
+
+Safari blochează login-ul prin redirect când aplicația și domeniul de autentificare sunt diferite.
+Pentru Google/Apple pe iPhone, folosește aplicația de pe **Firebase Hosting** la `https://<project-id>.firebaseapp.com`:
+adaugă secretul de repo `FIREBASE_SERVICE_ACCOUNT` (JSON-ul unui service account cu rolul *Firebase Hosting Admin*)
+și un fișier `.firebaserc` cu proiectul. Workflow-ul publică automat și acolo.
+Email/parolă funcționează peste tot, inclusiv pe GitHub Pages.
 
 ## Dezvoltare
 
 ```bash
 npm install
-npm run dev      # server local, accesibil și din rețea: http://<ip-calculator>:5173
-npm run build    # build static în dist/ (se poate găzdui oriunde: GitHub Pages, Netlify, Vercel)
+npm run dev      # http://localhost:5173 (accesibil și din rețea)
+npm run build    # build în dist/
 ```
+
+Testare locală cu emulatoarele Firebase: `firebase emulators:start --only auth,firestore`
+și build cu `VITE_USE_EMULATORS=1`.

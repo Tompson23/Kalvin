@@ -21,10 +21,11 @@ interface UIState {
   stack: Route[];
   sheet: SheetState;
   toast: string | null;
+  toastId: number;
   confetti: number;
 }
 
-let ui: UIState = { tab: 'today', stack: [], sheet: null, toast: null, confetti: 0 };
+let ui: UIState = { tab: 'today', stack: [], sheet: null, toast: null, toastId: 0, confetti: 0 };
 const ls = new Set<() => void>();
 const emit = () => ls.forEach((l) => l());
 
@@ -47,7 +48,7 @@ let toastTimer: number | undefined;
 
 export const nav = {
   tab(tab: Tab) {
-    set({ tab, stack: ui.tab === tab ? [] : [] });
+    set({ tab, stack: [] });
   },
   push(r: Route) {
     set({ stack: [...ui.stack, r] });
@@ -63,7 +64,7 @@ export const nav = {
   },
   toast(msg: string) {
     window.clearTimeout(toastTimer);
-    set({ toast: msg });
+    set({ toast: msg, toastId: ui.toastId + 1 });
     toastTimer = window.setTimeout(() => set({ toast: null }), 1900);
   },
   celebrate() {

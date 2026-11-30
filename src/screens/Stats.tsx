@@ -102,7 +102,7 @@ export function Stats() {
       <AreaChips value={filter} onChange={setFilter} />
 
       {/* KPIs */}
-      <div className="grid2" style={{ marginTop: 16 }}>
+      <div className="grid2 kpi-grid" style={{ marginTop: 16 }}>
         <Kpi icon={<CheckCircle2 size={16} />} color="#34d399" value={doneCount} label="Taskuri bifate"
           extra={trend !== null && (
             <span className="tiny" style={{ color: trend >= 0 ? 'var(--good)' : 'var(--bad)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
@@ -115,6 +115,7 @@ export function Stats() {
         <Kpi icon={<Clock size={16} />} color="#60a5fa" value={`${(focus / 60).toFixed(focus >= 600 ? 0 : 1)}h`} label="Timp focus (taskuri cu oră)" />
       </div>
 
+      <div className="stats-body">
       {/* Bars */}
       <div className="glass card">
         <div className="row between">
@@ -129,7 +130,7 @@ export function Stats() {
             <div className="b" key={b.key}>
               <i style={{ height: `${(b.personal / maxBar) * 100}%`, background: `linear-gradient(180deg, ${AREA_COLOR.personal}, ${alpha(AREA_COLOR.personal, 0.55)})` }} />
               <i style={{ height: `${(b.work / maxBar) * 100}%`, background: `linear-gradient(180deg, ${AREA_COLOR.work}, ${alpha(AREA_COLOR.work, 0.55)})` }} />
-              {b.work + b.personal === 0 && <i style={{ height: 3, background: 'rgba(255,255,255,.08)' }} />}
+              {b.work + b.personal === 0 && <i style={{ height: 3, background: 'var(--track)' }} />}
             </div>
           ))}
         </div>
@@ -167,7 +168,7 @@ export function Stats() {
             return (
               <div key={d} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, height: '100%', justifyContent: 'flex-end' }}>
                 <span className="tiny faint">{v || ''}</span>
-                <div style={{ width: '100%', height: `${(v / max) * 60}%`, minHeight: 4, borderRadius: 8, background: d === bestWd && v ? 'linear-gradient(180deg,#c9b8ff,#8b7bff)' : 'rgba(255,255,255,.12)' }} />
+                <div style={{ width: '100%', height: `${(v / max) * 60}%`, minHeight: 4, borderRadius: 8, background: d === bestWd && v ? 'linear-gradient(180deg,#c9b8ff,#8b7bff)' : 'var(--track)' }} />
                 <span className="tiny faint">{WEEKDAYS_SHORT[d]}</span>
               </div>
             );
@@ -180,7 +181,7 @@ export function Stats() {
         <b>Când bifezi taskurile</b>
         <div className="row" style={{ gap: 2, marginTop: 14, alignItems: 'flex-end', height: 60 }}>
           {hours.map((v, h) => (
-            <div key={h} style={{ flex: 1, height: `${(v / maxHour) * 100}%`, minHeight: 2, borderRadius: 3, background: v ? `rgba(139,123,255,${0.3 + (v / maxHour) * 0.7})` : 'rgba(255,255,255,.06)' }} />
+            <div key={h} style={{ flex: 1, height: `${(v / maxHour) * 100}%`, minHeight: 2, borderRadius: 3, background: v ? `rgba(139,123,255,${0.3 + (v / maxHour) * 0.7})` : 'var(--track)' }} />
           ))}
         </div>
         <div className="row between tiny faint" style={{ marginTop: 6 }}><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
@@ -283,6 +284,7 @@ export function Stats() {
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }
@@ -311,7 +313,7 @@ function Donut({ a, b }: { a: number; b: number }) {
   return (
     <div style={{ position: 'relative', width: size, height: size }}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth={sw} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: 'var(--track)' }} strokeWidth={sw} />
         {total > 0 && (
           <>
             <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={AREA_COLOR.work} strokeWidth={sw} strokeLinecap="round"

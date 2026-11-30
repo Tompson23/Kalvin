@@ -33,7 +33,7 @@ export function Check({ on, color = '#8b7bff', onToggle, size }: { on: boolean; 
 
 /* ───────── Progress ring ───────── */
 export function Ring({
-  value, size = 64, stroke = 6, color = '#fff', track = 'rgba(255,255,255,0.12)', children, gradient,
+  value, size = 64, stroke = 6, color = 'var(--text)', track = 'var(--track)', children, gradient,
 }: {
   value: number; size?: number; stroke?: number; color?: string; track?: string; children?: ReactNode; gradient?: [string, string];
 }) {
@@ -56,13 +56,13 @@ export function Ring({
             </linearGradient>
           </defs>
         )}
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: track }} strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={gradient ? `url(#${id})` : color}
+          style={{ stroke: gradient ? `url(#${id})` : color }}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}

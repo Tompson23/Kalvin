@@ -2,6 +2,10 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles.css';
+import { initSession } from './sync';
+
+initSession();
+document.documentElement.dataset.theme = (() => { try { return localStorage.getItem('kalvin.theme') || 'glass'; } catch { return 'glass'; } })();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

@@ -1,5 +1,5 @@
 // Kalvin service worker — offline-first app shell
-const CACHE = 'kalvin-v1';
+const CACHE = 'kalvin-v2';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest'])).then(() => self.skipWaiting()));
 });

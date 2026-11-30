@@ -1,5 +1,9 @@
 import { useRef, useState } from 'react';
-import { Briefcase, Download, Minus, Plus, RotateCcw, Sparkles, Trash2, Upload, User, X } from 'lucide-react';
+import { Briefcase, Check, Download, LogOut, Minus, Plus, RotateCcw, Sparkles, Trash2, Upload, User, X } from 'lucide-react';
+import { ThemeId } from '../types';
+import { useSession } from '../sync';
+import { authApi, cloudEnabled } from '../firebase';
+import { Avatar, SyncBadge } from './Avatar';
 import { Area, Goal, Habit, Project } from '../types';
 import { actions, COLORS, getState, uid, useStore } from '../store';
 import { WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT, todayKey } from '../date';
@@ -62,7 +66,7 @@ export function ProjectEditor({ initial, isNew }: { initial: Project; isNew: boo
           <button className={`chip ${!p.goalId ? 'on' : ''}`} onClick={() => up({ goalId: null })}>Niciunul</button>
           {goals.map((g) => (
             <button key={g.id} className={`chip ${p.goalId === g.id ? 'on' : ''}`} onClick={() => up({ goalId: g.id })}>
-              <Icon name={g.icon} size={14} color={p.goalId === g.id ? '#120d2b' : g.color} /> {g.title}
+              <Icon name={g.icon} size={14} color={p.goalId === g.id ? 'currentColor' : g.color} /> {g.title}
             </button>
           ))}
         </div>
@@ -239,6 +243,28 @@ export function SettingsSheet() {
 
   return (
     <Sheet title="Setări" onClose={nav.close} closeLabel="Închide" onDone={() => { actions.updateSettings({ name: name.trim() }); nav.close(); }}>
+      <AccountCard />
+
+      <div className="field">
+        <label>Temă</label>
+        <div className="theme-picker">
+          {THEMES.map((t) => (
+            <button key={t.id} className={`theme-opt ${settings.theme === t.id ? 'on' : ''}`} onClick={() => actions.setTheme(t.id)}>
+              <span className={`theme-prev ${t.id}`}>
+                <i /><i /><i />
+              </span>
+              <span className="row between" style={{ width: '100%' }}>
+                <span>
+                  <b>{t.name}</b>
+                  <span className="tiny faint" style={{ display: 'block' }}>{t.desc}</span>
+                </span>
+                {settings.theme === t.id && <Check size={17} />}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="field">
         <label>Numele tău</label>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Cum să-ți spun?" />
@@ -347,7 +373,7 @@ export function SettingsSheet() {
         />
       </div>
       <p className="tiny faint" style={{ textAlign: 'center', lineHeight: 1.5 }}>
-        Kalvin 1.0 · Datele sunt salvate local, pe telefonul tău.<br />Fă backup din când în când.
+        Kalvin 2.0 · {cloudEnabled ? 'Datele sunt salvate în contul tău și sincronizate în timp real.' : 'Datele sunt salvate local, pe acest dispozitiv.'}<br />Scurtături desktop: N task nou · 1–5 secțiuni · Esc închide
       </p>
     </Sheet>
   );
@@ -355,4 +381,38 @@ export function SettingsSheet() {
 
 function habitTemplate(): Habit {
   return { id: uid(), name: '', icon: 'sparkles', color: COLORS[4], area: 'personal', perDay: 1, days: [0, 1, 2, 3, 4, 5, 6], log: {}, archived: false, createdAt: Date.now() };
+}
+
+const THEMES: { id: ThemeId; name: string; desc: string }[] = [
+  { id: 'glass', name: 'Aurora Glass', desc: 'Întunecat, sticlă, futurist' },
+  { id: 'clean', name: 'Clean Light', desc: 'Luminos, alb și verde, minimal' },
+];
+
+function AccountCard() {
+  const user = useSession((s) => s.user);
+  const sync = useSession((s) => s.sync);
+  const name = useStore((s) => s.settings.name);
+  if (!cloudEnabled || !user) return null;
+  const providerLabel = user.provider === 'google.com' ? 'Google' : user.provider === 'apple.com' ? 'Apple' : 'Email';
+  return (
+    <div className="glass card row" style={{ gap: 14 }}>
+      <Avatar size={48} />
+      <div className="grow" style={{ minWidth: 0 }}>
+        <div style={{ fontWeight: 650 }} className="ellipsis">{name || user.name || 'Contul meu'}</div>
+        <div className="small muted ellipsis">{user.email} · {providerLabel}</div>
+        <div className="tiny faint row" style={{ gap: 4, marginTop: 4 }}><SyncBadge sync={sync} /></div>
+      </div>
+      <button
+        className="icon-btn"
+        aria-label="Deconectare"
+        onClick={async () => {
+          if (!confirm('Te deconectezi de pe acest dispozitiv?')) return;
+          nav.close();
+          await authApi.signOut();
+        }}
+      >
+        <LogOut size={18} />
+      </button>
+    </div>
+  );
 }

@@ -83,8 +83,11 @@ export interface Habit {
   createdAt: number;
 }
 
+export type ThemeId = 'glass' | 'clean';
+
 export interface Settings {
   name: string;
+  theme: ThemeId;
   onboarded: boolean;
   dayStart: number; // ora de start timeline
   dayEnd: number;

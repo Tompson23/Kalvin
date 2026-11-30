@@ -1,10 +1,28 @@
 import { useRef, useSyncExternalStore } from 'react';
-import { AppState, Category, Goal, Habit, Project, Task } from './types';
+import { AppState, Category, Goal, Habit, Project, Task, ThemeId } from './types';
 import { addDays, todayKey, weekday } from './date';
 import { occursOn } from './logic';
 
-const KEY = 'kalvin.state.v1';
+const BASE_KEY = 'kalvin.state.v1';
+let KEY = BASE_KEY;
 const VERSION = 1;
+
+export function localTheme(): ThemeId {
+  try {
+    const t = localStorage.getItem('kalvin.theme');
+    return t === 'clean' ? 'clean' : 'glass';
+  } catch {
+    return 'glass';
+  }
+}
+
+export function rememberTheme(t: ThemeId) {
+  try {
+    localStorage.setItem('kalvin.theme', t);
+  } catch {
+    /* ignore */
+  }
+}
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
@@ -47,7 +65,7 @@ function emptyState(): AppState {
     goals: [],
     categories: defaultCategories(),
     habits: [],
-    settings: { name: '', onboarded: false, dayStart: 6, dayEnd: 24 },
+    settings: { name: '', onboarded: false, dayStart: 6, dayEnd: 24, theme: localTheme() },
   };
 }
 
@@ -116,46 +134,85 @@ function migrate(s: Partial<AppState>): AppState {
 }
 
 let state: AppState = load();
-const listeners = new Set<() => void>();
+type Listener = (meta: { remote: boolean }) => void;
+const listeners = new Set<Listener>();
 let saveTimer: number | undefined;
+
+function writeLocal() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch (e) {
+    console.warn('Kalvin: nu am putut salva local', e);
+  }
+}
 
 function persist() {
   window.clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch (e) {
-      console.warn('Kalvin: nu am putut salva', e);
-    }
-  }, 120);
+  saveTimer = window.setTimeout(writeLocal, 150);
 }
 
 // salvează imediat când aplicația trece în background (iOS poate închide procesul)
 if (typeof window !== 'undefined') {
-  const flush = () => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch {
-      /* ignore */
-    }
-  };
-  window.addEventListener('pagehide', flush);
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
+  window.addEventListener('pagehide', writeLocal);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && writeLocal());
 }
 
 export function getState() {
   return state;
 }
 
+function emit(remote: boolean) {
+  listeners.forEach((l) => l({ remote }));
+}
+
 export function setState(fn: (s: AppState) => AppState) {
   state = fn(state);
   persist();
-  listeners.forEach((l) => l());
+  emit(false);
 }
 
-function subscribe(l: () => void) {
+/** Aplică date venite din cloud — nu declanșează scriere înapoi în cloud */
+export function setRemoteState(fn: (s: AppState) => AppState) {
+  state = fn(state);
+  persist();
+  emit(true);
+}
+
+/** Schimbă spațiul de date local (per utilizator). null = mod local / deconectat */
+export function switchUser(userId: string | null) {
+  writeLocal();
+  KEY = userId ? `${BASE_KEY}.${userId}` : BASE_KEY;
+  state = load();
+  emit(true);
+}
+
+/** Datele salvate local în modul fără cont (pentru migrare la prima autentificare) */
+export function readGuestState(): AppState | null {
+  try {
+    const raw = localStorage.getItem(BASE_KEY);
+    return raw ? migrate(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearGuestState() {
+  try {
+    localStorage.removeItem(BASE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function subscribe(l: Listener) {
   listeners.add(l);
-  return () => listeners.delete(l);
+  return () => {
+    listeners.delete(l);
+  };
+}
+
+export function hasContent(s: AppState) {
+  return s.tasks.length + s.projects.length + s.goals.length + s.habits.length > 0;
 }
 
 export function useStore<T>(sel: (s: AppState) => T): T {
@@ -262,6 +319,10 @@ export const actions = {
       categories: s.categories.filter((c) => c.id !== id),
       tasks: s.tasks.map((t) => (t.categoryId === id ? { ...t, categoryId: null } : t)),
     }));
+  },
+  setTheme(theme: ThemeId) {
+    rememberTheme(theme);
+    setState((s) => ({ ...s, settings: { ...s.settings, theme } }));
   },
   updateSettings(p: Partial<AppState['settings']>) {
     setState((s) => ({ ...s, settings: { ...s.settings, ...p } }));

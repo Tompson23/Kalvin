@@ -176,7 +176,7 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
           <button className={`chip ${!t.projectId ? 'on' : ''}`} onClick={() => up({ projectId: null })}>Niciunul</button>
           {areaProjects.map((p) => (
             <button key={p.id} className={`chip ${t.projectId === p.id ? 'on' : ''}`} onClick={() => up({ projectId: p.id, goalId: t.goalId })}>
-              <Icon name={p.icon} size={14} color={t.projectId === p.id ? '#120d2b' : p.color} />
+              <Icon name={p.icon} size={14} color={t.projectId === p.id ? 'currentColor' : p.color} />
               {p.name}
             </button>
           ))}
@@ -191,7 +191,7 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
           <button className={`chip ${!t.goalId ? 'on' : ''}`} onClick={() => up({ goalId: null })}>Niciunul</button>
           {areaGoals.map((g) => (
             <button key={g.id} className={`chip ${t.goalId === g.id ? 'on' : ''}`} onClick={() => up({ goalId: g.id })}>
-              <Icon name={g.icon} size={14} color={t.goalId === g.id ? '#120d2b' : g.color} />
+              <Icon name={g.icon} size={14} color={t.goalId === g.id ? 'currentColor' : g.color} />
               {g.title}
             </button>
           ))}
@@ -205,7 +205,7 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
           <button className={`chip ${!t.categoryId ? 'on' : ''}`} onClick={() => up({ categoryId: null })}>Niciuna</button>
           {categories.map((c) => (
             <button key={c.id} className={`chip ${t.categoryId === c.id ? 'on' : ''}`} onClick={() => up({ categoryId: c.id })}>
-              <Icon name={c.icon} size={14} color={t.categoryId === c.id ? '#120d2b' : c.color} />
+              <Icon name={c.icon} size={14} color={t.categoryId === c.id ? 'currentColor' : c.color} />
               {c.name}
             </button>
           ))}
