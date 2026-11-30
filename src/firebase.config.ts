@@ -5,10 +5,10 @@
 const env = import.meta.env;
 
 export const firebaseConfig = {
-  apiKey: env.VITE_FIREBASE_API_KEY || '',
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || '',
-  projectId: env.VITE_FIREBASE_PROJECT_ID || '',
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || '',
-  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
-  appId: env.VITE_FIREBASE_APP_ID || '',
+  apiKey: env.VITE_FIREBASE_API_KEY || 'AIzaSyCtTvhSoO_6lcHdiZfb7yy7wd7yNo4MOPQ',
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || 'kalvin-ac412.firebaseapp.com',
+  projectId: env.VITE_FIREBASE_PROJECT_ID || 'kalvin-ac412',
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || 'kalvin-ac412.firebasestorage.app',
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || '960024121197',
+  appId: env.VITE_FIREBASE_APP_ID || '1:960024121197:web:4030981b658a1748159464',
 };
