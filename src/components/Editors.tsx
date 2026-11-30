@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Briefcase, Check, Download, LogOut, Minus, Plus, RotateCcw, Sparkles, Trash2, Upload, User, X } from 'lucide-react';
+import { Briefcase, Check, Download, LogOut, Minus, Plus, RotateCcw, Trash2, Upload, User, X } from 'lucide-react';
 import { ThemeId } from '../types';
 import { useSession } from '../sync';
 import { authApi, cloudEnabled } from '../firebase';
@@ -344,13 +344,9 @@ export function SettingsSheet() {
             <span className="lead" style={{ background: 'linear-gradient(135deg,#60a5fa,#2563eb)' }}><Upload size={16} /></span>
             <span className="grow">Importă backup</span>
           </button>
-          <button className="group-row" onClick={() => { if (confirm('Înlocuiești datele actuale cu date demo?')) { actions.loadDemo(settings.name || name); nav.close(); nav.toast('Date demo încărcate'); } }}>
-            <span className="lead" style={{ background: 'linear-gradient(135deg,#a78bfa,#7c3aed)' }}><Sparkles size={16} /></span>
-            <span className="grow">Încarcă date demo</span>
-          </button>
-          <button className="group-row" style={{ color: 'var(--bad)' }} onClick={() => { if (confirm('Ștergi TOATE datele? Acțiunea e ireversibilă.')) { actions.reset(); nav.close(); } }}>
+          <button className="group-row" style={{ color: 'var(--bad)' }} onClick={() => { if (confirm('Ștergi TOATE datele din cont? Acțiunea e ireversibilă.')) { actions.reset(); nav.close(); } }}>
             <span className="lead" style={{ background: 'linear-gradient(135deg,#fb7185,#e11d48)' }}><RotateCcw size={16} color="#fff" /></span>
-            <span className="grow">Resetează tot</span>
+            <span className="grow">Șterge toate datele</span>
           </button>
         </div>
         <input
@@ -373,7 +369,7 @@ export function SettingsSheet() {
         />
       </div>
       <p className="tiny faint" style={{ textAlign: 'center', lineHeight: 1.5 }}>
-        Kalvin 2.0 · {cloudEnabled ? 'Datele sunt salvate în contul tău și sincronizate în timp real.' : 'Datele sunt salvate local, pe acest dispozitiv.'}<br />Scurtături desktop: N task nou · 1–5 secțiuni · Esc închide
+        Kalvin 2.0 · Datele sunt salvate în contul tău și sincronizate în timp real.<br />Scurtături desktop: N task nou · 1–5 secțiuni · Esc închide
       </p>
     </Sheet>
   );
@@ -383,7 +379,7 @@ function habitTemplate(): Habit {
   return { id: uid(), name: '', icon: 'sparkles', color: COLORS[4], area: 'personal', perDay: 1, days: [0, 1, 2, 3, 4, 5, 6], log: {}, archived: false, createdAt: Date.now() };
 }
 
-const THEMES: { id: ThemeId; name: string; desc: string }[] = [
+export const THEMES: { id: ThemeId; name: string; desc: string }[] = [
   { id: 'glass', name: 'Aurora Glass', desc: 'Întunecat, sticlă, futurist' },
   { id: 'clean', name: 'Clean Light', desc: 'Luminos, alb și verde, minimal' },
 ];

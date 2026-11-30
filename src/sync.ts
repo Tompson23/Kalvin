@@ -14,13 +14,13 @@ import { authApi, cloudEnabled, db } from './firebase';
 export type SyncStatus = 'idle' | 'loading' | 'synced' | 'pending' | 'offline' | 'error';
 
 interface Session {
-  status: 'loading' | 'signedOut' | 'signedIn' | 'local';
+  status: 'loading' | 'signedOut' | 'signedIn';
   user: { uid: string; email: string | null; name: string | null; photo: string | null; provider: string } | null;
   sync: SyncStatus;
   error: string | null;
 }
 
-let session: Session = { status: cloudEnabled ? 'loading' : 'local', user: null, sync: 'idle', error: null };
+let session: Session = { status: cloudEnabled ? 'loading' : 'signedOut', user: null, sync: 'idle', error: null };
 const ls = new Set<() => void>();
 function setSession(p: Partial<Session>) {
   session = { ...session, ...p };
@@ -237,4 +237,9 @@ export function initSession() {
 
 export function clearSessionError() {
   setSession({ error: null });
+}
+
+/** Numele introdus la creare cont ajunge după primul eveniment de autentificare */
+export function setSessionUserName(name: string) {
+  if (session.user) setSession({ user: { ...session.user, name } });
 }

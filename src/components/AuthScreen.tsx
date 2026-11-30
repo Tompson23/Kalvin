@@ -1,7 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, User } from 'lucide-react';
-import { authApi, authErrorMessage } from '../firebase';
-import { clearSessionError, useSession } from '../sync';
+import { authApi, authErrorMessage, cloudEnabled } from '../firebase';
+import { clearSessionError, setSessionUserName, useSession } from '../sync';
 
 type Mode = 'signin' | 'signup' | 'reset';
 
@@ -24,7 +24,7 @@ export function GoogleLogo({ size = 18 }: { size?: number }) {
   );
 }
 
-export function AuthScreen() {
+export function AuthScreen({ onIntro }: { onIntro?: () => void }) {
   const [mode, setMode] = useState<Mode>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -59,7 +59,10 @@ export function AuthScreen() {
         setMode('signin');
       });
     } else if (mode === 'signup') {
-      run('email', () => authApi.emailSignUp(name, email, password));
+      run('email', async () => {
+        await authApi.emailSignUp(name, email, password);
+        if (name.trim()) setSessionUserName(name.trim());
+      });
     } else {
       run('email', () => authApi.emailSignIn(email, password));
     }
@@ -84,6 +87,11 @@ export function AuthScreen() {
           {mode === 'signup' ? 'Durează 10 secunde.' : mode === 'reset' ? 'Primești un link pe email.' : 'Intră în cont ca să-ți vezi planul.'}
         </p>
 
+        {!cloudEnabled && (
+          <div className="auth-msg error" style={{ marginBottom: 14 }}>
+            Serverul de conturi nu e conectat încă — autentificarea va funcționa după configurarea Firebase.
+          </div>
+        )}
         {mode !== 'reset' && (
           <>
             <button className="btn block social apple" disabled={!!busy} onClick={() => run('apple', authApi.apple)}>
@@ -143,6 +151,7 @@ export function AuthScreen() {
             </>
           )}
           {mode !== 'signin' && <button onClick={() => setMode('signin')}>← Înapoi la autentificare</button>}
+          {onIntro && <button className="faint tiny" onClick={onIntro}>Vezi prezentarea aplicației</button>}
         </div>
       </div>
     </div>

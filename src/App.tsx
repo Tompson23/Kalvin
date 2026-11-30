@@ -3,7 +3,6 @@ import { BarChart3, CalendarDays, FolderKanban, Inbox, Plus, Settings2, Sun, Tar
 import { actions, getState, hasContent, newTask, useStore } from './store';
 import { haptic, nav, Tab, useUI } from './ui';
 import { useSession } from './sync';
-import { cloudEnabled } from './firebase';
 import { Today } from './screens/Today';
 import { Calendar } from './screens/Calendar';
 import { InboxScreen, ProjectDetail, Projects } from './screens/Projects';
@@ -12,6 +11,8 @@ import { Stats } from './screens/Stats';
 import { TaskEditor } from './components/TaskEditor';
 import { GoalEditor, HabitEditor, ProjectEditor, SettingsSheet } from './components/Editors';
 import { AuthScreen, Splash } from './components/AuthScreen';
+import { Intro } from './components/Intro';
+import { THEMES } from './components/Editors';
 import { Icon } from './components/Icon';
 import { Avatar, SyncBadge } from './components/Avatar';
 
@@ -40,10 +41,34 @@ export default function App() {
   const empty = useStore((s) => !hasContent(s));
 
   if (status === 'loading') return <Shell><Splash /></Shell>;
-  if (status === 'signedOut') return <Shell><AuthScreen /></Shell>;
+  if (status === 'signedOut') return <Shell><SignedOut /></Shell>;
   // conectat, dar datele din cloud încă se încarcă pe un dispozitiv nou
   if (status === 'signedIn' && sync === 'loading' && empty && !onboarded) return <Shell><Splash /></Shell>;
   return <Main />;
+}
+
+function SignedOut() {
+  const [seen, setSeen] = useState(() => {
+    try {
+      return localStorage.getItem('kalvin.introSeen') === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (!seen)
+    return (
+      <Intro
+        onDone={() => {
+          try {
+            localStorage.setItem('kalvin.introSeen', '1');
+          } catch {
+            /* ignore */
+          }
+          setSeen(true);
+        }}
+      />
+    );
+  return <AuthScreen onIntro={() => setSeen(false)} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -217,7 +242,7 @@ function Sidebar() {
           <div className="grow" style={{ minWidth: 0 }}>
             <div className="ellipsis" style={{ fontWeight: 600, fontSize: 14 }}>{name || user?.name || 'Kalvin'}</div>
             <div className="ellipsis tiny faint row" style={{ gap: 4 }}>
-              {cloudEnabled ? <SyncBadge sync={sync} /> : 'Mod local'}
+              <SyncBadge sync={sync} />
             </div>
           </div>
           <Settings2 size={17} className="faint" />
@@ -229,24 +254,30 @@ function Sidebar() {
 
 function Onboarding() {
   const user = useSession((s) => s.user);
+  const theme = useStore((s) => s.settings.theme);
   const [name, setName] = useState(user?.name || '');
+  useEffect(() => {
+    if (user?.name) setName((n) => n || user.name!);
+  }, [user?.name]);
   return (
     <div className="onboard">
       <div className="aurora"><i /><i /><i /></div>
       <div className="onboard-inner">
         <div className="logo-orb" />
-        <h1>{user?.name ? `Salut, ${user.name.split(' ')[0]}!` : 'Kalvin'}</h1>
-        <p>Taskuri, proiecte, obiective și obiceiuri — work și personal, într-un singur loc. Bifează și vezi cum crește progresul.</p>
-        <input className="input" placeholder="Cum să-ți spun?" value={name} onChange={(e) => setName(e.target.value)} style={{ marginBottom: 12 }} />
-        <button className="btn primary block" onClick={() => actions.loadDemo(name.trim())}>
-          Începe cu date demo
+        <h1>{user?.name ? `Salut, ${user.name.split(' ')[0]}!` : 'Contul tău e gata'}</h1>
+        <p>Încă un pas: spune-ne cum să-ți spunem și alege stilul preferat. Le poți schimba oricând din Setări.</p>
+        <input className="input" placeholder="Numele tău" value={name} onChange={(e) => setName(e.target.value)} style={{ marginBottom: 14 }} />
+        <div className="theme-picker" style={{ marginBottom: 16 }}>
+          {THEMES.map((t) => (
+            <button key={t.id} className={`theme-opt ${theme === t.id ? 'on' : ''}`} onClick={() => actions.setTheme(t.id)}>
+              <span className={`theme-prev ${t.id}`}><i /><i /><i /></span>
+              <span><b>{t.name}</b><span className="tiny faint" style={{ display: 'block' }}>{t.desc}</span></span>
+            </button>
+          ))}
+        </div>
+        <button className="btn primary block" disabled={!name.trim()} onClick={() => actions.startEmpty(name.trim())}>
+          Hai să începem
         </button>
-        <button className="btn block" style={{ marginTop: 10 }} onClick={() => actions.startEmpty(name.trim())}>
-          Pornesc de la zero
-        </button>
-        <p className="tiny faint" style={{ textAlign: 'center', margin: '18px 0 0' }}>
-          Pe iPhone: în Safari apasă Share → „Add to Home Screen” ca să-l ai ca aplicație.
-        </p>
       </div>
     </div>
   );
