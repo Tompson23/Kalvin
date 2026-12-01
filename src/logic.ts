@@ -108,8 +108,179 @@ export function projectTasks(s: AppState, p: Project): Task[] {
   return s.tasks.filter((t) => t.projectId === p.id);
 }
 
+/* ───────── Goals (SMART) ───────── */
+
+/** Cât „cântărește” impactul: mic 1, mediu 2, mare 4 */
+export const IMPACT_FACTOR: Record<number, number> = { 1: 1, 2: 2, 3: 4 };
+export const IMPACT_LABEL: Record<number, string> = { 1: 'Mic', 2: 'Mediu', 3: 'Mare' };
+
+/** Ponderea unei acțiuni: impact × efort (din timpul estimat) */
+export function actionWeight(t: Task): number {
+  const imp = IMPACT_FACTOR[t.impact] ?? 2;
+  const effort = t.estimate ? Math.min(3, Math.max(0.5, Math.sqrt(t.estimate / 60))) : 1;
+  return imp * effort;
+}
+
+function dayAfter(k: string) {
+  return addDays(k, 1);
+}
+
+/** Cât din acțiune e făcut (0–1). Checklist-ul dă credit parțial; recurentele se raportează la ocurențele planificate */
+export function actionFraction(t: Task, g: Goal): number {
+  if (t.repeat === 'none') {
+    if (t.status === 'done') return 1;
+    if (t.subtasks.length) return (0.8 * t.subtasks.filter((x) => x.done).length) / t.subtasks.length;
+    return 0;
+  }
+  const from = t.date && t.date > g.startDate ? t.date : g.startDate;
+  const to = g.deadline || todayKey();
+  if (!t.date || from > to) return 0;
+  let planned = 0;
+  for (const k of range(from, to)) if (occursOn(t, k)) planned++;
+  if (!planned) return 0;
+  const done = t.doneDates.filter((d) => d >= from && d <= to).length;
+  return Math.min(1, done / planned);
+}
+
+export function metricPct(g: Goal): number | null {
+  const m = g.metric;
+  if (!m || m.target === m.start) return null;
+  const cur = m.log.length ? m.log[m.log.length - 1].value : m.start;
+  return Math.max(0, Math.min(100, ((cur - m.start) / (m.target - m.start)) * 100));
+}
+
+export function metricCurrent(g: Goal): number | null {
+  const m = g.metric;
+  if (!m) return null;
+  return m.log.length ? m.log[m.log.length - 1].value : m.start;
+}
+
+export function trackedMs(t: Task, now = Date.now()): number {
+  let ms = 0;
+  for (const e of t.timeLog) ms += (e.e ?? now) - e.s;
+  return ms;
+}
+
+export function runningEntry(t: Task) {
+  return t.timeLog.find((e) => e.e === null) || null;
+}
+
+export interface GoalAction {
+  task: Task;
+  weight: number;
+  /** cât din obiectiv reprezintă (%) */
+  share: number;
+  fraction: number;
+}
+
+export interface GoalStats extends Progress {
+  actions: GoalAction[];
+  supports: Task[];
+  actionsPct: number | null;
+  metricPct: number | null;
+  /** progres așteptat după timpul scurs (%) */
+  expectedPct: number | null;
+  pace: 'ahead' | 'on' | 'behind' | null;
+  startMs: number;
+  elapsedMs: number;
+  plannedMs: number | null;
+  remainingMs: number | null;
+  trackedMs: number;
+  achieved: boolean;
+  /** consecvența rutinelor de susținere (%) */
+  consistency: number | null;
+}
+
+export function goalStats(s: AppState, g: Goal, now = Date.now()): GoalStats {
+  const tasks = goalTasks(s, g);
+  const actTasks = tasks.filter((t) => t.goalRole !== 'support');
+  const supports = tasks.filter((t) => t.goalRole === 'support');
+  const totalW = actTasks.reduce((a, t) => a + actionWeight(t), 0);
+  const actions: GoalAction[] = actTasks.map((t) => {
+    const w = actionWeight(t);
+    return { task: t, weight: w, share: totalW ? (w / totalW) * 100 : 0, fraction: actionFraction(t, g) };
+  });
+  const actionsPct = totalW ? (actions.reduce((a, x) => a + x.weight * x.fraction, 0) / totalW) * 100 : null;
+  const mPct = metricPct(g);
+  let raw = 0;
+  if (mPct !== null && actionsPct !== null) raw = mPct * 0.5 + actionsPct * 0.5;
+  else raw = mPct ?? actionsPct ?? 0;
+  const achieved = g.achievedAt !== null;
+  const pctVal = achieved ? 100 : Math.round(raw);
+
+  const startMs = fromKey(g.startDate).getTime();
+  const endMs = g.achievedAt ?? now;
+  const elapsedMs = Math.max(0, endMs - startMs);
+  const plannedMs = g.deadline ? fromKey(dayAfter(g.deadline)).getTime() - startMs : null;
+  const remainingMs = g.deadline && !achieved ? fromKey(dayAfter(g.deadline)).getTime() - now : null;
+  const expectedPct = plannedMs && plannedMs > 0 ? Math.max(0, Math.min(100, (elapsedMs / plannedMs) * 100)) : null;
+  let pace: GoalStats['pace'] = null;
+  if (expectedPct !== null && !achieved && now >= startMs) {
+    const diff = pctVal - expectedPct;
+    pace = diff >= 5 ? 'ahead' : diff <= -10 ? 'behind' : 'on';
+  }
+
+  // consecvența rutinelor din perioada obiectivului
+  let planned = 0;
+  let doneOcc = 0;
+  const today = todayKey();
+  for (const t of supports) {
+    if (t.repeat === 'none' || !t.date) continue;
+    const from = t.date > g.startDate ? t.date : g.startDate;
+    for (const k of range(from, today)) {
+      if (!occursOn(t, k)) continue;
+      planned++;
+      if (t.doneDates.includes(k)) doneOcc++;
+    }
+  }
+
+  return {
+    done: actions.filter((a) => a.fraction >= 1).length,
+    total: actions.length,
+    pct: pctVal,
+    actions,
+    supports,
+    actionsPct: actionsPct === null ? null : Math.round(actionsPct),
+    metricPct: mPct === null ? null : Math.round(mPct),
+    expectedPct: expectedPct === null ? null : Math.round(expectedPct),
+    pace,
+    startMs,
+    elapsedMs,
+    plannedMs,
+    remainingMs,
+    trackedMs: tasks.reduce((a, t) => a + trackedMs(t, now), 0),
+    achieved,
+    consistency: planned ? Math.round((doneOcc / planned) * 100) : null,
+  };
+}
+
 export function goalProgress(s: AppState, g: Goal): Progress {
-  return progressOf(goalTasks(s, g), g.deadline && g.deadline < todayKey() ? g.deadline : undefined);
+  const st = goalStats(s, g);
+  return { done: st.done, total: st.total, pct: st.pct };
+}
+
+/** Durată lizibilă: 3z 4h, 2h 15m, 12m 05s */
+export function fmtSpan(ms: number, withSeconds = false): string {
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const ss = sec % 60;
+  if (d > 0) return `${d}z ${h}h`;
+  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+  if (withSeconds) return `${m}:${String(ss).padStart(2, '0')}`;
+  return `${m}m`;
+}
+
+/** Cronometru: 1:05:09 sau 05:09 */
+export function fmtClock(ms: number): string {
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const mm = String(m).padStart(2, '0');
+  const ss = String(s).padStart(2, '0');
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
 export function projectProgress(s: AppState, p: Project): Progress {
@@ -243,4 +414,20 @@ export function focusMinutes(s: AppState, from: string, to: string, f: AreaFilte
 export function daysLeft(deadline: string | null): number | null {
   if (!deadline) return null;
   return diffDays(todayKey(), deadline);
+}
+
+/** Timp cronometrat (ms) în intervalul [from, to] — pe zile, pentru tasks filtrate */
+export function trackedInRange(tasks: Task[], from: string, to: string, f: AreaFilter = 'all', now = Date.now()): number {
+  const a = fromKey(from).getTime();
+  const b = fromKey(addDays(to, 1)).getTime();
+  let ms = 0;
+  for (const t of tasks) {
+    if (!matchesArea(t.area, f)) continue;
+    for (const e of t.timeLog) {
+      const s0 = Math.max(e.s, a);
+      const e0 = Math.min(e.e ?? now, b);
+      if (e0 > s0) ms += e0 - s0;
+    }
+  }
+  return ms;
 }

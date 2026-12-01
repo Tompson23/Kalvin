@@ -34,6 +34,28 @@ export interface Task {
   completedAt: number | null;
   subtasks: Subtask[];
   createdAt: number;
+  /** rolul față de obiectiv: acțiune (crește %) sau rutină de susținere (nu crește %) */
+  goalRole: GoalRole;
+  /** impactul acțiunii asupra obiectivului: 1 mic, 2 mediu, 3 mare */
+  impact: Impact;
+  /** timp estimat în minute (opțional) */
+  estimate: number | null;
+  /** sesiuni de lucru cronometrate (e = null → cronometru pornit) */
+  timeLog: TimeEntry[];
+}
+
+export type GoalRole = 'action' | 'support';
+export type Impact = 1 | 2 | 3;
+
+export interface TimeEntry {
+  s: number;
+  e: number | null;
+}
+
+export interface MetricEntry {
+  /** timestamp */
+  t: number;
+  value: number;
 }
 
 export interface Project {
@@ -51,13 +73,36 @@ export interface Project {
 export interface Goal {
   id: string;
   title: string;
+  /** S — descriere concretă a rezultatului */
+  description: string;
+  /** R — de ce contează */
   why: string;
+  /** A — resurse / obstacole anticipate */
+  obstacles: string;
   area: Area;
   color: string;
   icon: string;
+  /** T — data de start (YYYY-MM-DD) */
+  startDate: string;
+  /** T — termen estimat */
   deadline: string | null;
+  /** M — indicator măsurabil (opțional) */
+  metric: GoalMetric | null;
+  /** când a fost atins (timestamp) — oprește cronometrul obiectivului */
+  achievedAt: number | null;
   archived: boolean;
   createdAt: number;
+}
+
+export interface GoalMetric {
+  /** ex: „Venit lunar”, „Greutate” */
+  name: string;
+  /** ex: „lei”, „kg”, „clienți” */
+  unit: string;
+  start: number;
+  target: number;
+  /** istoricul valorilor (ultima = valoarea curentă) */
+  log: MetricEntry[];
 }
 
 export interface Category {

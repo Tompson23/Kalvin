@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BarChart3, CalendarDays, FolderKanban, Inbox, Plus, Settings2, Sun, Target } from 'lucide-react';
 import { actions, getState, hasContent, newTask, useStore } from './store';
+import { goalStats } from './logic';
 import { haptic, nav, Tab, useUI } from './ui';
 import { retrySync, useSession } from './sync';
 import { authApi } from './firebase';
@@ -16,6 +17,8 @@ import { Intro } from './components/Intro';
 import { THEMES } from './components/Editors';
 import { Icon } from './components/Icon';
 import { Avatar, SyncBadge } from './components/Avatar';
+import { TimerBar, useRunningTask } from './components/Timer';
+import { GoalWizard } from './components/GoalWizard';
 
 const TABS: { id: Tab; label: string; icon: typeof Sun }[] = [
   { id: 'today', label: 'Azi', icon: Sun },
@@ -135,6 +138,7 @@ function Main() {
   const toastId = useUI((u) => u.toastId);
   const confetti = useUI((u) => u.confetti);
   const onboarded = useStore((s) => s.settings.onboarded);
+  const running = useRunningTask();
   const route = stack[stack.length - 1];
 
   // scurtături desktop: N = task nou, 1-5 = taburi, Esc = închide
@@ -171,7 +175,7 @@ function Main() {
   return (
     <>
       <div className="aurora"><i /><i /><i /></div>
-      <div className="app">
+      <div className={`app ${running ? 'has-timer' : ''}`}>
         <Sidebar />
         <main className="main">{screen}</main>
         <nav className="tabbar">
@@ -194,6 +198,8 @@ function Main() {
             );
           })}
         </nav>
+        <TimerBar />
+        <GoalWatcher />
         {tab !== 'stats' || route ? (
           <button className="fab" onClick={quickAdd} aria-label="Adaugă task">
             <Plus size={28} strokeWidth={2.4} />
@@ -203,12 +209,12 @@ function Main() {
 
       {sheet?.kind === 'task' && <TaskEditor key={sheet.task.id} initial={sheet.task} isNew={sheet.isNew} />}
       {sheet?.kind === 'project' && <ProjectEditor key={sheet.project.id} initial={sheet.project} isNew={sheet.isNew} />}
-      {sheet?.kind === 'goal' && <GoalEditor key={sheet.goal.id} initial={sheet.goal} isNew={sheet.isNew} />}
+      {sheet?.kind === 'goal' && (sheet.isNew ? <GoalWizard key={sheet.goal.id} initial={sheet.goal} /> : <GoalEditor key={sheet.goal.id} initial={sheet.goal} isNew={false} />)}
       {sheet?.kind === 'habit' && <HabitEditor key={sheet.habit.id} initial={sheet.habit} isNew={sheet.isNew} />}
       {sheet?.kind === 'settings' && <SettingsSheet />}
 
-      {toast && <div className="toast" key={toastId}>{toast}</div>}
-      {confetti > 0 && <Confetti key={confetti} />}
+      {toast && <div className="toast" key={`toast-${toastId}`}>{toast}</div>}
+      {confetti > 0 && <Confetti key={`confetti-${confetti}`} />}
       {!onboarded && <Onboarding />}
     </>
   );
@@ -359,4 +365,31 @@ function Confetti() {
     return () => cancelAnimationFrame(raf);
   }, []);
   return alive ? <canvas className="confetti" ref={ref} style={{ width: '100%', height: '100%' }} /> : null;
+}
+
+/** Marchează automat obiectivele care ajung la 100% și sărbătorește */
+function GoalWatcher() {
+  const sig = useStore((s) =>
+    s.goals
+      .filter((g) => !g.archived && !g.achievedAt)
+      .map((g) => `${g.id}:${goalStats(s, g).pct}`)
+      .join('|')
+  );
+  const prev = useRef<Map<string, number> | null>(null);
+  useEffect(() => {
+    const cur = new Map(sig ? sig.split('|').map((x) => { const [id, p] = x.split(':'); return [id, Number(p)] as [string, number]; }) : []);
+    if (prev.current) {
+      for (const [id, p] of cur) {
+        const before = prev.current.get(id);
+        if (before !== undefined && before < 100 && p >= 100) {
+          const g = getState().goals.find((x) => x.id === id);
+          actions.setGoalAchieved(id, true);
+          nav.celebrate();
+          nav.toast(`Obiectiv atins: ${g?.title ?? ''} 🏆`);
+        }
+      }
+    }
+    prev.current = cur;
+  }, [sig]);
+  return null;
 }

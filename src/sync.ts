@@ -5,7 +5,7 @@ import {
 } from 'firebase/firestore';
 import { AppState } from './types';
 import {
-  clearGuestState, defaultCategories, getState, hasContent, readGuestState, rememberTheme, setRemoteState, subscribe, switchUser,
+  clearGuestState, defaultCategories, normalizeItem, getState, hasContent, readGuestState, rememberTheme, setRemoteState, subscribe, switchUser,
 } from './store';
 import { authApi, cloudEnabled, db } from './firebase';
 
@@ -185,7 +185,7 @@ async function startSync(user: User) {
         { includeMetadataChanges: false },
         (snap) => {
           if (currentUid !== user.uid) return;
-          const items = snap.docs.map((d) => d.data());
+          const items = snap.docs.map((d) => normalizeItem(c, d.data()));
           applyRemote((s) => ({ ...s, [c]: mergeById(s[c] as { id: string }[], items as { id: string }[]) }));
           markLoaded(c);
         },

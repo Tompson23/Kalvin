@@ -4,7 +4,7 @@ import { AreaFilter } from '../types';
 import { AREA_COLOR, useStore } from '../store';
 import {
   dayStats, focusMinutes, goalProgress, habitActiveOn, habitDoneOn, habitRate, habitStreak, hourHistogram, matchesArea,
-  occurrencesOn, pct, productivityStreak, projectProgress, weekdayHistogram, keyOfTs,
+  occurrencesOn, pct, trackedInRange, goalTasks, fmtSpan, productivityStreak, projectProgress, weekdayHistogram, keyOfTs,
 } from '../logic';
 import { addDays, fromKey, range, startOfWeek, todayKey, WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT } from '../date';
 import { Badge, Empty, PBar, Ring, Segmented, alpha } from '../components/ui';
@@ -33,7 +33,19 @@ export function Stats() {
   const rate = pct(plannedDone, planned);
   const trend = prevDone ? Math.round(((doneCount - prevDone) / prevDone) * 100) : null;
   const streak = productivityStreak(s);
-  const focus = focusMinutes(s, from, today, filter);
+  const trackedMsRange = trackedInRange(s.tasks, from, today, filter);
+  // timp de focus: cronometrat; dacă nu ai cronometrat nimic, estimăm din taskurile cu oră bifate
+  const focus = trackedMsRange > 0 ? trackedMsRange / 60000 : focusMinutes(s, from, today, filter);
+  const timeByGoal = s.goals
+    .filter((g) => !g.archived)
+    .map((g) => ({ g, ms: trackedInRange(goalTasks(s, g), from, today, filter) }))
+    .filter((x) => x.ms > 0)
+    .sort((a, b) => b.ms - a.ms);
+  const timeByProject = s.projects
+    .map((p) => ({ p, ms: trackedInRange(s.tasks.filter((t) => t.projectId === p.id), from, today, filter) }))
+    .filter((x) => x.ms > 0)
+    .sort((a, b) => b.ms - a.ms);
+  const maxTime = Math.max(1, ...timeByGoal.map((x) => x.ms), ...timeByProject.map((x) => x.ms));
   const work = days.reduce((a, d) => a + d.work, 0);
   const personal = days.reduce((a, d) => a + d.personal, 0);
 
@@ -112,7 +124,7 @@ export function Stats() {
         />
         <Kpi icon={<Percent size={16} />} color="#8b7bff" value={`${rate}%`} label="Rată de finalizare" extra={<span className="tiny faint">{plannedDone}/{planned}</span>} />
         <Kpi icon={<Flame size={16} />} color="#f97316" value={streak} label="Zile la rând productive" />
-        <Kpi icon={<Clock size={16} />} color="#60a5fa" value={`${(focus / 60).toFixed(focus >= 600 ? 0 : 1)}h`} label="Timp de focus" />
+        <Kpi icon={<Clock size={16} />} color="#60a5fa" value={`${(focus / 60).toFixed(focus >= 600 ? 0 : 1)}h`} label={trackedMsRange > 0 ? "Timp lucrat (cronometrat)" : "Timp de focus (estimat)"} />
       </div>
 
       <div className="stats-body">
@@ -188,6 +200,32 @@ export function Stats() {
       </div>
 
       {/* Categories */}
+      {(timeByGoal.length > 0 || timeByProject.length > 0) && (
+        <>
+          <div className="section-title"><span>Unde merge timpul</span><span className="tiny">{fmtSpan(trackedMsRange)}</span></div>
+          <div className="glass card">
+            {timeByGoal.map(({ g, ms }) => (
+              <div key={g.id} style={{ marginBottom: 12 }}>
+                <div className="row between small" style={{ marginBottom: 6 }}>
+                  <span className="row" style={{ gap: 8 }}><Icon name={g.icon} size={14} color={g.color} /> {g.title}</span>
+                  <span className="muted">{fmtSpan(ms)}</span>
+                </div>
+                <PBar value={(ms / maxTime) * 100} color={g.color} height={5} />
+              </div>
+            ))}
+            {timeByProject.map(({ p, ms }) => (
+              <div key={p.id} style={{ marginBottom: 12 }}>
+                <div className="row between small" style={{ marginBottom: 6 }}>
+                  <span className="row" style={{ gap: 8 }}><Icon name={p.icon} size={14} color={p.color} /> {p.name}</span>
+                  <span className="muted">{fmtSpan(ms)}</span>
+                </div>
+                <PBar value={(ms / maxTime) * 100} color={p.color} height={5} />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       <div className="section-title"><span>Pe categorii</span></div>
       <div className="glass card">
         {cats.length === 0 && <div className="small faint">Încă nimic bifat în această perioadă.</div>}

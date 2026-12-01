@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { CalendarArrowUp, Clock, Flag, ListChecks, Repeat, Trash2, AlignLeft } from 'lucide-react';
+import { CalendarArrowUp, Clock, Flag, ListChecks, Repeat, Trash2, AlignLeft, Timer } from 'lucide-react';
 import { Task } from '../types';
 import { actions, AREA_COLOR, useStore } from '../store';
-import { isDoneOn } from '../logic';
+import { fmtSpan, goalStats, isDoneOn, trackedMs } from '../logic';
+import { TimerButton } from './Timer';
 import { addDays, fmtDuration, relativeLabel, todayKey } from '../date';
 import { haptic, nav } from '../ui';
 import { Check } from './ui';
@@ -24,8 +25,20 @@ export function TaskRow({
 }: { task: Task; date: string | null; showDate?: boolean; hideProject?: boolean; compact?: boolean }) {
   const project = useStore((s) => (task.projectId ? s.projects.find((p) => p.id === task.projectId) : undefined));
   const category = useStore((s) => (task.categoryId ? s.categories.find((c) => c.id === task.categoryId) : undefined));
-  const goal = useStore((s) => (task.goalId ? s.goals.find((g) => g.id === task.goalId) : undefined));
+  const goal = useStore((s) => {
+    const gid = task.goalId || (task.projectId ? s.projects.find((p) => p.id === task.projectId)?.goalId : null);
+    return gid ? s.goals.find((g) => g.id === gid) : undefined;
+  });
   const done = isDoneOn(task, date);
+  // cât crește obiectivul când bifezi acest task
+  const goalShare = useStore((s) => {
+    if (!goal || task.goalRole === 'support') return 0;
+    const st = goalStats(s, goal);
+    const a = st.actions.find((x) => x.task.id === task.id);
+    if (!a) return 0;
+    const metricW = st.metricPct !== null ? 0.5 : 1;
+    return a.share * (1 - a.fraction) * metricW;
+  });
   const color = project?.color || category?.color || AREA_COLOR[task.area];
 
   const [dx, setDx] = useState(0);
@@ -37,7 +50,8 @@ export function TaskRow({
     const wasDone = done;
     actions.toggleTask(task.id, date);
     if (!wasDone) {
-      if (task.goalId || project?.goalId) nav.toast('Progres obiectiv actualizat ✦');
+      if (goal && goalShare >= 1) nav.toast(`+${Math.round(goalShare)}% · ${goal.title} ✦`);
+      else if (task.goalId || project?.goalId) nav.toast('Progres obiectiv actualizat ✦');
     }
   };
 
@@ -118,7 +132,7 @@ export function TaskRow({
                   <Clock size={11} /> {task.time} · {fmtDuration(task.duration)}
                 </span>
               )}
-              {showDate && (
+              {showDate && (task.date || task.repeat !== 'none') && (
                 <span style={overdue ? { color: 'var(--bad)' } : undefined}>{relativeLabel(task.date)}</span>
               )}
               {project && !hideProject && (
@@ -151,6 +165,14 @@ export function TaskRow({
                   <AlignLeft size={11} />
                 </span>
               )}
+              {task.timeLog.length > 0 && !task.timeLog.some((e) => e.e === null) && (
+                <span>
+                  <Timer size={11} /> {fmtSpan(trackedMs(task))}
+                </span>
+              )}
+              {goal && task.goalRole !== 'support' && !done && (
+                <span className="gain" style={{ color: goal.color, fontWeight: 600 }}>+{Math.round(goalShare)}%</span>
+              )}
               {task.status === 'doing' && task.repeat === 'none' && !done && (
                 <span style={{ color: '#fbbf24' }}>● În lucru</span>
               )}
@@ -158,6 +180,7 @@ export function TaskRow({
           )}
         </div>
         <PrioFlag p={task.priority} />
+        <TimerButton task={task} date={date} />
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Archive, Ban, Briefcase, CalendarClock, Check, Download, LogOut, Minus, Plus, Repeat2, RotateCcw, Target, Trash2, Upload, User, X } from 'lucide-react';
+import { Archive, ArrowRight, Ban, Briefcase, CalendarClock, Gauge, Check, Download, LogOut, Minus, Plus, Repeat2, RotateCcw, Target, Trash2, Upload, User, X } from 'lucide-react';
 import { ThemeId } from '../types';
 import { useSession } from '../sync';
 import { authApi, cloudEnabled } from '../firebase';
@@ -133,7 +133,13 @@ export function ProjectEditor({ initial, isNew }: { initial: Project; isNew: boo
 /* ───────── Goal ───────── */
 export function GoalEditor({ initial, isNew }: { initial: Goal; isNew: boolean }) {
   const [g, setG] = useState(initial);
-  const [page, setPage] = useState<null | 'icon' | 'deadline'>(null);
+  const [page, setPage] = useState<null | 'icon' | 'deadline' | 'start' | 'metric'>(null);
+  const [mDraft, setMDraft] = useState({
+    name: initial.metric?.name || '',
+    unit: initial.metric?.unit || '',
+    start: initial.metric ? String(initial.metric.start) : '',
+    target: initial.metric ? String(initial.metric.target) : '',
+  });
   const up = (x: Partial<Goal>) => setG((o) => ({ ...o, ...x }));
   const save = () => {
     actions.saveGoal({ ...g, title: g.title.trim() });
@@ -145,6 +151,52 @@ export function GoalEditor({ initial, isNew }: { initial: Goal; isNew: boolean }
 
   if (page === 'icon')
     return <Sheet {...sheetProps}><SubPage title="Icon" onBack={() => setPage(null)}><IconPicker value={g.icon} color={g.color} onChange={(icon) => { up({ icon }); setPage(null); }} /></SubPage></Sheet>;
+  if (page === 'start')
+    return (
+      <Sheet {...sheetProps}>
+        <SubPage title="Data de start" onBack={() => setPage(null)}>
+          <MiniCalendar value={g.startDate} onChange={(startDate) => { up({ startDate }); setPage(null); }} />
+        </SubPage>
+      </Sheet>
+    );
+  if (page === 'metric') {
+    const valid = mDraft.name.trim() && mDraft.start !== '' && mDraft.target !== '' && Number(mDraft.start) !== Number(mDraft.target);
+    return (
+      <Sheet {...sheetProps}>
+        <SubPage title="Indicator măsurabil" onBack={() => setPage(null)}>
+          <div className="metric-form">
+            <div className="row" style={{ gap: 8 }}>
+              <input className="input grow" placeholder="Ce măsori?" value={mDraft.name} onChange={(e) => setMDraft({ ...mDraft, name: e.target.value })} />
+              <input className="input" style={{ width: 96 }} placeholder="Unitate" value={mDraft.unit} onChange={(e) => setMDraft({ ...mDraft, unit: e.target.value })} />
+            </div>
+            <div className="metric-range">
+              <label><span>Start</span><input inputMode="decimal" type="number" value={mDraft.start} onChange={(e) => setMDraft({ ...mDraft, start: e.target.value })} /></label>
+              <ArrowRight size={20} className="faint" />
+              <label><span>Țintă</span><input inputMode="decimal" type="number" value={mDraft.target} onChange={(e) => setMDraft({ ...mDraft, target: e.target.value })} /></label>
+            </div>
+          </div>
+          <div className="editor-actions">
+            <button
+              type="button"
+              className="btn primary block"
+              disabled={!valid}
+              onClick={() => {
+                up({ metric: { name: mDraft.name.trim(), unit: mDraft.unit.trim(), start: Number(mDraft.start), target: Number(mDraft.target), log: g.metric?.log || [] } });
+                setPage(null);
+              }}
+            >
+              Salvează indicatorul
+            </button>
+            {g.metric && (
+              <button type="button" className="btn danger block" onClick={() => { up({ metric: null }); setPage(null); }}>
+                <Trash2 size={16} /> Elimină indicatorul
+              </button>
+            )}
+          </div>
+        </SubPage>
+      </Sheet>
+    );
+  }
   if (page === 'deadline')
     return (
       <Sheet {...sheetProps}>
@@ -169,12 +221,20 @@ export function GoalEditor({ initial, isNew }: { initial: Goal; isNew: boolean }
     <Sheet {...sheetProps}>
       <EntityHead color={g.color} icon={g.icon} name={g.title} placeholder="Ce vrei să atingi?" autoFocus={isNew} onName={(title) => up({ title })} onColor={(color) => up({ color })} onIconClick={() => setPage('icon')} />
       <div style={{ marginTop: 16 }}><AreaSeg value={g.area} onChange={(area) => up({ area })} /></div>
-      <PropGroup title="Detalii">
-        <PropRow icon={<CalendarClock size={16} />} color="linear-gradient(135deg,#fb7185,#e11d48)" label="Termen limită" value={g.deadline ? fmtShort(g.deadline) : 'Fără termen'} muted={!g.deadline} onClick={() => setPage('deadline')} />
+      <PropGroup title="SMART">
+        <PropRow icon={<Gauge size={16} />} color="linear-gradient(135deg,#34d399,#059669)" label="Indicator" value={g.metric ? `${g.metric.start} → ${g.metric.target} ${g.metric.unit}` : 'Doar acțiuni'} muted={!g.metric} onClick={() => setPage('metric')} />
+        <PropRow icon={<CalendarClock size={16} />} color="linear-gradient(135deg,#60a5fa,#2563eb)" label="Start" value={fmtShort(g.startDate)} onClick={() => setPage('start')} />
+        <PropRow icon={<CalendarClock size={16} />} color="linear-gradient(135deg,#fb7185,#e11d48)" label="Termen" value={g.deadline ? fmtShort(g.deadline) : 'Fără termen'} muted={!g.deadline} onClick={() => setPage('deadline')} />
         <PropRow icon={<Icon name={g.icon} size={16} />} color={g.color} label="Icon" value="Schimbă" muted onClick={() => setPage('icon')} />
+      </PropGroup>
+      <PropGroup title="Cum arată succesul">
+        <textarea className="textarea bare-area" placeholder="Descrierea concretă a rezultatului." value={g.description} onChange={(e) => up({ description: e.target.value })} />
       </PropGroup>
       <PropGroup title="De ce contează">
         <textarea className="textarea bare-area" placeholder="Motivația ta — o vei vedea pe pagina obiectivului." value={g.why} onChange={(e) => up({ why: e.target.value })} />
+      </PropGroup>
+      <PropGroup title="Obstacole & resurse">
+        <textarea className="textarea bare-area" placeholder="Ce te-ar putea bloca și de ce ai nevoie." value={g.obstacles} onChange={(e) => up({ obstacles: e.target.value })} />
       </PropGroup>
       <div className="editor-actions">
         <button type="button" className="btn primary block" disabled={!g.title.trim()} onClick={save}>{isNew ? 'Creează obiectivul' : 'Salvează'}</button>

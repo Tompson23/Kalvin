@@ -1,5 +1,5 @@
 import { useRef, useSyncExternalStore } from 'react';
-import { AppState, Category, Goal, Habit, Project, Task, ThemeId } from './types';
+import { AppState, Category, Goal, Habit, Project, Task, ThemeId, TimeEntry } from './types';
 import { todayKey } from './date';
 
 const BASE_KEY = 'kalvin.state.v1';
@@ -88,8 +88,16 @@ export function newTask(p: Partial<Task> = {}): Task {
     completedAt: null,
     subtasks: [],
     createdAt: Date.now(),
+    goalRole: p.repeat && p.repeat !== 'none' ? 'support' : 'action',
+    impact: 2,
+    estimate: null,
+    timeLog: [],
     ...p,
   };
+}
+
+function stopLog(log: TimeEntry[], now = Date.now()): TimeEntry[] {
+  return log.some((e) => e.e === null) ? log.map((e) => (e.e === null ? { ...e, e: Math.max(now, e.s + 1000) } : e)) : log;
 }
 
 export function newProject(p: Partial<Project> = {}): Project {
@@ -97,11 +105,27 @@ export function newProject(p: Partial<Project> = {}): Project {
 }
 
 export function newGoal(p: Partial<Goal> = {}): Goal {
-  return { id: uid(), title: '', why: '', area: 'personal', color: COLORS[2], icon: 'target', deadline: null, archived: false, createdAt: Date.now(), ...p };
+  return { id: uid(), title: '', description: '', why: '', obstacles: '', area: 'personal', color: COLORS[2], icon: 'target', startDate: todayKey(), deadline: null, metric: null, achievedAt: null, archived: false, createdAt: Date.now(), ...p };
 }
 
 export function newHabit(p: Partial<Habit> = {}): Habit {
   return { id: uid(), name: '', icon: 'sparkles', color: COLORS[4], area: 'personal', perDay: 1, days: [0, 1, 2, 3, 4, 5, 6], log: {}, archived: false, createdAt: Date.now(), ...p };
+}
+
+/** Completează câmpurile noi pentru date salvate cu versiuni mai vechi */
+export function normalizeGoal(g: Partial<Goal>): Goal {
+  const created = g.createdAt || Date.now();
+  const d = new Date(created);
+  const startDefault = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return newGoal({ ...g, startDate: g.startDate || startDefault });
+}
+
+export function normalizeItem(c: 'tasks' | 'projects' | 'goals' | 'habits' | 'categories', item: any): any {
+  if (c === 'tasks') return newTask(item);
+  if (c === 'projects') return newProject(item);
+  if (c === 'goals') return normalizeGoal(item);
+  if (c === 'habits') return newHabit(item);
+  return item;
 }
 
 /* ───────── Store ───────── */
@@ -125,7 +149,7 @@ function migrate(s: Partial<AppState>): AppState {
     settings: { ...base.settings, ...(s.settings || {}) },
     tasks: (s.tasks || []).map((t) => newTask(t)),
     projects: (s.projects || []).map((p) => newProject(p)),
-    goals: (s.goals || []).map((g) => newGoal(g)),
+    goals: (s.goals || []).map((g) => normalizeGoal(g)),
     habits: (s.habits || []).map((h) => newHabit(h)),
     categories: s.categories || base.categories,
     version: VERSION,
@@ -242,14 +266,70 @@ export const actions = {
       ...s,
       tasks: s.tasks.map((t) => {
         if (t.id !== id) return t;
+        const stopped = stopLog(t.timeLog);
         if (t.repeat !== 'none' && date) {
           const done = t.doneDates.includes(date);
-          return { ...t, doneDates: done ? t.doneDates.filter((d) => d !== date) : [...t.doneDates, date] };
+          return { ...t, timeLog: stopped, doneDates: done ? t.doneDates.filter((d) => d !== date) : [...t.doneDates, date] };
         }
         const done = t.status === 'done';
-        return { ...t, status: done ? 'todo' : 'done', completedAt: done ? null : Date.now() };
+        return { ...t, timeLog: stopped, status: done ? 'todo' : 'done', completedAt: done ? null : Date.now() };
       }),
     }));
+  },
+  /** Pornește cronometrul pe un task (oprește orice alt cronometru activ) */
+  startTimer(id: string) {
+    const now = Date.now();
+    setState((s) => ({
+      ...s,
+      tasks: s.tasks.map((t) => {
+        if (t.id === id) {
+          return {
+            ...t,
+            timeLog: [...stopLog(t.timeLog, now), { s: now, e: null }],
+            status: t.repeat === 'none' && t.status === 'todo' ? 'doing' : t.status,
+          };
+        }
+        return t.timeLog.some((e) => e.e === null) ? { ...t, timeLog: stopLog(t.timeLog, now) } : t;
+      }),
+    }));
+  },
+  /** Oprește cronometrul; opțional bifează taskul (pentru recurente: data dată) */
+  stopTimer(id: string, complete = false, date: string | null = null) {
+    const now = Date.now();
+    setState((s) => ({
+      ...s,
+      tasks: s.tasks.map((t) => {
+        if (t.id !== id) return t;
+        const next = { ...t, timeLog: stopLog(t.timeLog, now) };
+        if (!complete) return next;
+        if (t.repeat !== 'none') {
+          const d = date || todayKey();
+          return t.doneDates.includes(d) ? next : { ...next, doneDates: [...t.doneDates, d] };
+        }
+        return { ...next, status: 'done', completedAt: now };
+      }),
+    }));
+  },
+  removeTimeEntry(id: string, index: number) {
+    setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, timeLog: t.timeLog.filter((_, i) => i !== index) } : t)) }));
+  },
+  addTimeEntry(id: string, minutes: number) {
+    const e = Date.now();
+    setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, timeLog: [...t.timeLog, { s: e - minutes * 60000, e }] } : t)) }));
+  },
+  /** Înregistrează o nouă valoare pentru indicatorul obiectivului */
+  logMetric(goalId: string, value: number) {
+    setState((s) => ({
+      ...s,
+      goals: s.goals.map((g) => (g.id === goalId && g.metric ? { ...g, metric: { ...g.metric, log: [...g.metric.log, { t: Date.now(), value }] } } : g)),
+    }));
+  },
+  setGoalAchieved(goalId: string, achieved: boolean) {
+    setState((s) => ({ ...s, goals: s.goals.map((g) => (g.id === goalId ? { ...g, achievedAt: achieved ? Date.now() : null } : g)) }));
+  },
+  /** Creează un obiectiv împreună cu acțiunile lui inițiale */
+  createGoalWithTasks(g: Goal, tasks: Task[]) {
+    setState((s) => ({ ...s, goals: [...s.goals, g], tasks: [...s.tasks, ...tasks] }));
   },
   setStatus(id: string, status: Task['status']) {
     setState((s) => ({

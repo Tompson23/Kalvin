@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Ban, Briefcase, Calendar, CalendarDays, CalendarRange, CircleDot, Clock, Flag, Folder, ListChecks, Plus, Repeat as RepeatIcon,
-  Sun, Sunrise, Tag, Target, Trash2, User, X, Sofa,
+  Sun, Sunrise, Tag, Target, Trash2, User, X, Sofa, TrendingUp, Timer, Play, Square,
 } from 'lucide-react';
-import { Priority, Repeat, Status, Task } from '../types';
-import { actions, AREA_COLOR, uid, useStore } from '../store';
+import { GoalRole, Impact, Priority, Repeat, Status, Task } from '../types';
+import { actions, AREA_COLOR, getState, uid, useStore } from '../store';
+import { IMPACT_LABEL, actionWeight, fmtClock, fmtSpan, goalStats, trackedMs } from '../logic';
+import { useNow } from './Timer';
 import { addDays, fmtDuration, fmtShort, minToTime, relativeLabel, timeToMin, todayKey, weekday, WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT } from '../date';
 import { nav } from '../ui';
 import { Check, Segmented, Sheet } from './ui';
@@ -23,7 +25,7 @@ const PRIO_LABEL = ['Fără', 'Scăzută', 'Medie', 'Mare'];
 const STATUS_LABEL: Record<Status, string> = { todo: 'De făcut', doing: 'În lucru', done: 'Gata' };
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
 
-type Page = null | 'date' | 'time' | 'repeat' | 'priority' | 'project' | 'goal' | 'category' | 'status';
+type Page = null | 'date' | 'time' | 'repeat' | 'priority' | 'project' | 'goal' | 'category' | 'status' | 'role' | 'track';
 
 export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }) {
   const [t, setT] = useState<Task>(initial);
@@ -46,7 +48,19 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
   }, [t.title, page]);
 
   const project = projects.find((p) => p.id === t.projectId);
-  const goal = goals.find((g) => g.id === t.goalId);
+  const goal = goals.find((g) => g.id === (t.goalId || project?.goalId));
+  const goalColor = goal?.color || 'var(--accent)';
+  const liveTask = useStore((s) => s.tasks.find((x) => x.id === t.id));
+  const nowTick = useNow(!!liveTask?.timeLog.some((e) => e.e === null));
+  // ponderea estimată a acestui task în obiectiv (cu valorile din editor)
+  const shareInfo = useStore((s) => {
+    if (!goal || t.goalRole !== 'action') return 0;
+    const others = goalStats(s, goal).actions.filter((a) => a.task.id !== t.id);
+    const w = actionWeight(t);
+    const total = others.reduce((a, x) => a + x.weight, 0) + w;
+    const metricW = goal.metric ? 0.5 : 1;
+    return total ? (w / total) * 100 * metricW : 0;
+  });
   const category = categories.find((c) => c.id === t.categoryId);
   const accent = AREA_COLOR[t.area];
 
@@ -57,6 +71,9 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
     if (final.repeat !== 'none' && !final.date) final.date = today;
     if (final.repeat === 'none' && final.status === 'done' && !final.completedAt) final.completedAt = Date.now();
     if (final.status !== 'done') final.completedAt = null;
+    // sesiunile de cronometru se iau din starea curentă (pot fi pornite/oprite cât editorul e deschis)
+    const live = getState().tasks.find((x) => x.id === final.id);
+    if (live) final.timeLog = live.timeLog;
     actions.saveTask(final);
     nav.toast(isNew ? 'Task adăugat ✓' : 'Salvat');
   };
@@ -140,7 +157,11 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
           <OptionList<Repeat>
             value={t.repeat}
             onSelect={(repeat) => {
-              up({ repeat, repeatDays: repeat === 'weekly' && !t.repeatDays.length ? [weekday(t.date || today)] : t.repeatDays });
+              up({
+                repeat,
+                repeatDays: repeat === 'weekly' && !t.repeatDays.length ? [weekday(t.date || today)] : t.repeatDays,
+                goalRole: (repeat === 'none') !== (t.repeat === 'none') ? (repeat === 'none' ? 'action' : 'support') : t.goalRole,
+              });
               if (repeat !== 'weekly') back();
             }}
             options={(Object.keys(REPEAT_LABEL) as Repeat[]).map((r) => ({
@@ -219,6 +240,104 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
           {projects.length === 0 && <p className="small faint" style={{ textAlign: 'center', marginTop: 18 }}>Nu ai proiecte încă. Le creezi din tabul Proiecte.</p>}
         </>
       );
+    } else if (page === 'role') {
+      content = (
+        <>
+          <OptionList<GoalRole>
+            value={t.goalRole}
+            onSelect={(goalRole) => up({ goalRole })}
+            options={[
+              { value: 'action', label: 'Acțiune', hint: 'Bifarea crește procentul obiectivului', icon: <TrendingUp size={18} />, color: goalColor },
+              { value: 'support', label: 'Rutină de susținere', hint: 'Ține de obiectiv, dar nu schimbă procentul', icon: <RepeatIcon size={18} />, color: 'var(--text-3)' },
+            ]}
+          />
+          {t.goalRole === 'action' && (
+            <>
+              <div className="prop-group-title" style={{ marginTop: 18 }}>Impact asupra obiectivului</div>
+              <div className="impact-pick">
+                {([1, 2, 3] as Impact[]).map((i) => (
+                  <button type="button" key={i} className={t.impact === i ? 'on' : ''} style={t.impact === i ? { borderColor: goalColor, background: `color-mix(in srgb, ${goalColor} 18%, transparent)` } : undefined} onClick={() => up({ impact: i })}>
+                    <span className="bars">{[1, 2, 3].map((b) => <i key={b} style={{ opacity: b <= i ? 1 : 0.2, background: goalColor }} />)}</span>
+                    {IMPACT_LABEL[i]}
+                  </button>
+                ))}
+              </div>
+              <div className="prop-group-title" style={{ marginTop: 18 }}>Efort estimat</div>
+              <div className="dur-grid">
+                {[null, 30, 60, 120, 240, 480, 960, 1920].map((m) => (
+                  <button type="button" key={m ?? 0} className={`dur ${t.estimate === m ? 'on' : ''}`} onClick={() => up({ estimate: m })}>
+                    {m ? fmtDuration(m) : 'Nu știu'}
+                  </button>
+                ))}
+              </div>
+              {shareInfo && (
+                <div className="wiz-note" style={{ marginTop: 16 }}>
+                  <TrendingUp size={15} /> Această acțiune valorează ~{Math.round(shareInfo)}% din „{goal?.title}”.
+                </div>
+              )}
+            </>
+          )}
+          <button type="button" className="btn primary block" style={{ marginTop: 18 }} onClick={back}>Gata</button>
+        </>
+      );
+    } else if (page === 'track') {
+      const lt = liveTask || t;
+      const running = lt.timeLog.some((e) => e.e === null);
+      content = (
+        <>
+          <div className="track-hero">
+            <div className="tiny muted">Timp lucrat</div>
+            <div className="big-num" style={{ fontSize: 52 }}>{fmtClock(trackedMs(lt, nowTick))}</div>
+            {t.estimate ? <div className="small muted">din ~{fmtDuration(t.estimate)} estimate</div> : null}
+            {t.estimate ? (
+              <div className="pbar" style={{ marginTop: 10, height: 6 }}>
+                <i style={{ width: `${Math.min(100, (trackedMs(lt, nowTick) / (t.estimate * 60000)) * 100)}%`, background: trackedMs(lt, nowTick) > t.estimate * 60000 ? 'var(--bad)' : 'var(--accent)' }} />
+              </div>
+            ) : null}
+            {!isNew && (
+              <button
+                type="button"
+                className={`btn block ${running ? 'danger' : 'primary'}`}
+                style={{ marginTop: 16 }}
+                onClick={() => (running ? actions.stopTimer(t.id) : actions.startTimer(t.id))}
+              >
+                {running ? <><Square size={15} fill="currentColor" /> Oprește</> : <><Play size={15} fill="currentColor" /> Pornește cronometrul</>}
+              </button>
+            )}
+            {isNew && <p className="small faint" style={{ marginTop: 10 }}>Salvează taskul ca să pornești cronometrul.</p>}
+          </div>
+          {!isNew && (
+            <>
+              <div className="prop-group-title" style={{ marginTop: 18 }}>Adaugă timp manual</div>
+              <div className="dur-grid">
+                {[15, 30, 60, 120].map((m) => (
+                  <button type="button" key={m} className="dur" onClick={() => { actions.addTimeEntry(t.id, m); nav.toast(`+${fmtDuration(m)} adăugat`); }}>+{fmtDuration(m)}</button>
+                ))}
+              </div>
+            </>
+          )}
+          {lt.timeLog.length > 0 && (
+            <>
+              <div className="prop-group-title" style={{ marginTop: 18 }}>Sesiuni · {lt.timeLog.length}</div>
+              <div className="prop-group">
+                {lt.timeLog.map((e, i) => (
+                  <div className="opt-row" key={i}>
+                    <span className="grow">
+                      <span className="opt-label">{fmtSession(e.s)}</span>
+                      <span className="opt-hint">{e.e ? fmtSpan(e.e - e.s, true) : 'în desfășurare…'}</span>
+                    </span>
+                    {e.e && (
+                      <button type="button" className="faint" aria-label="Șterge sesiunea" onClick={() => actions.removeTimeEntry(t.id, i)}>
+                        <X size={16} />
+                      </button>
+                    )}
+                  </div>
+                )).reverse()}
+              </div>
+            </>
+          )}
+        </>
+      );
     } else if (page === 'goal') {
       content = (
         <>
@@ -250,7 +369,7 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
       );
     }
     const titles: Record<Exclude<Page, null>, string> = {
-      date: 'Data', time: 'Ora și durata', repeat: 'Repetă', priority: 'Prioritate', status: 'Status', project: 'Proiect', goal: 'Obiectiv', category: 'Categorie',
+      date: 'Data', time: 'Ora și durata', repeat: 'Repetă', priority: 'Prioritate', status: 'Status', project: 'Proiect', goal: 'Obiectiv', category: 'Categorie', role: 'Rol în obiectiv', track: 'Cronometru',
     };
     return (
       <Sheet title={isNew ? 'Task nou' : 'Task'} onClose={nav.close} onDone={done} doneLabel={isNew ? 'Adaugă' : 'Salvează'} doneDisabled={!t.title.trim()}>
@@ -358,6 +477,29 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
         )}
       </PropGroup>
 
+      {goal && (
+        <PropGroup title="Contribuție la obiectiv">
+          <PropRow
+            icon={t.goalRole === 'action' ? <TrendingUp size={16} /> : <RepeatIcon size={16} />}
+            color={t.goalRole === 'action' ? goalColor : 'linear-gradient(135deg,#94a3b8,#64748b)'}
+            label={t.goalRole === 'action' ? 'Acțiune' : 'Rutină'}
+            value={t.goalRole === 'action' ? <>Impact {IMPACT_LABEL[t.impact].toLowerCase()}{shareInfo ? <span style={{ color: goalColor, fontWeight: 600 }}> · ~{Math.round(shareInfo)}%</span> : null}</> : 'nu crește %'}
+            onClick={() => setPage('role')}
+          />
+        </PropGroup>
+      )}
+
+      <PropGroup title="Timp">
+        <PropRow
+          icon={<Timer size={16} />}
+          color="linear-gradient(135deg,#ff5b8a,#e11d48)"
+          label="Cronometru"
+          value={(liveTask || t).timeLog.length ? <>{fmtSpan(trackedMs(liveTask || t, nowTick))}{t.estimate ? <span className="faint"> / ~{fmtDuration(t.estimate)}</span> : null}</> : t.estimate ? `~${fmtDuration(t.estimate)} estimat` : 'Nepornit'}
+          muted={!(liveTask || t).timeLog.length}
+          onClick={() => setPage('track')}
+        />
+      </PropGroup>
+
       <PropGroup title={`Checklist${t.subtasks.length ? ` · ${subDone}/${t.subtasks.length}` : ''}`}>
         {t.subtasks.map((s) => (
           <div className="subtask" key={s.id}>
@@ -408,4 +550,10 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
       </div>
     </Sheet>
   );
+}
+
+function fmtSession(ts: number) {
+  const d = new Date(ts);
+  const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return `${fmtShort(k)} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
