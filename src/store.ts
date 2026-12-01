@@ -64,7 +64,7 @@ function emptyState(): AppState {
     goals: [],
     categories: defaultCategories(),
     habits: [],
-    settings: { name: '', onboarded: false, dayStart: 6, dayEnd: 24, theme: localTheme() },
+    settings: { name: '', onboarded: false, dayStart: 6, dayEnd: 24, theme: localTheme(), workStart: '08:00', workEnd: '21:00', workDays: [0, 1, 2, 3, 4, 5, 6], vacationUntil: null, breakUntil: null, warnHours: 24, mascot: 'right' },
   };
 }
 

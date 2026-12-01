@@ -9,6 +9,7 @@ import { Empty, PBar, Ring, Segmented } from '../components/ui';
 import { TaskRow } from '../components/TaskRow';
 import { Icon } from '../components/Icon';
 import { Timeline } from '../components/Timeline';
+import { KalvinDashboardWidget } from '../kalvin/KalvinWidgets';
 
 export function useToday() {
   const [k, setK] = useState(todayKey());
@@ -84,6 +85,7 @@ export function Today() {
 
       <div className="today-grid">
       <div className="today-side">
+      <KalvinDashboardWidget />
       {/* Hero */}
       <div className="hero">
         <div className="row between" style={{ alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>

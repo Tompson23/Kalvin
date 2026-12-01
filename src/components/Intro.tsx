@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { KalvinOrb } from '../kalvin/KalvinOrb';
 import { ArrowRight, Briefcase, Check, Laptop, RefreshCw, Smartphone, User } from 'lucide-react';
 
 const SLIDES = [
@@ -81,7 +82,7 @@ function art(kind: string) {
   if (kind === 'logo')
     return (
       <div className="art-logo">
-        <div className="logo-orb" />
+        <KalvinOrb state="normal" size={150} />
         <span className="chip-float a"><Briefcase size={14} /> Work</span>
         <span className="chip-float b"><User size={14} /> Personal</span>
         <span className="chip-float c">🔥 12 zile</span>

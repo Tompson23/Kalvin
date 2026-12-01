@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, User } from 'lucide-react';
 import { authApi, authErrorMessage, cloudEnabled } from '../firebase';
+import { KalvinOrb } from '../kalvin/KalvinOrb';
 import { clearSessionError, setSessionUserName, useSession } from '../sync';
 
 type Mode = 'signin' | 'signup' | 'reset';
@@ -71,7 +72,7 @@ export function AuthScreen({ onIntro }: { onIntro?: () => void }) {
   return (
     <div className="auth">
       <div className="auth-art">
-        <div className="logo-orb" />
+        <KalvinOrb state="normal" size={96} style={{ marginBottom: 22 }} />
         <h1>Kalvin</h1>
         <p>Taskuri, proiecte, obiective și obiceiuri — work și personal, sincronizate pe toate dispozitivele tale.</p>
         <ul className="auth-points">
@@ -161,8 +162,7 @@ export function AuthScreen({ onIntro }: { onIntro?: () => void }) {
 export function Splash() {
   return (
     <div className="splash">
-      <div className="logo-orb" />
-      <Loader2 className="spin" size={22} />
+      <KalvinOrb state="processing" size={110} />
     </div>
   );
 }

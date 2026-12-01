@@ -2167,3 +2167,89 @@ kbd {
 @media (min-width: 960px) { .wiz-nav { bottom: -26px; padding-bottom: 26px; } }
 [data-theme='clean'] .choice-cards button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, #fff); }
 [data-theme='clean'] .tpl.on { border-color: var(--hc); background: color-mix(in srgb, var(--hc) 12%, #fff); }
+
+/* ═════════════════ Glass theme v2 — calm, premium, mood-aware ═════════════════ */
+@property --mood {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e6eeff;
+}
+:root {
+  --mood: #e6eeff;
+  transition: --mood 1.2s ease;
+}
+:root:not([data-theme='clean']) {
+  --bg: #05060a;
+  --bg-2: #0b0c11;
+  --text: #f3f5f9;
+  --text-2: rgba(232, 236, 244, 0.64);
+  --text-3: rgba(232, 236, 244, 0.4);
+  --line: rgba(255, 255, 255, 0.075);
+  --line-2: rgba(255, 255, 255, 0.14);
+  --glass: rgba(255, 255, 255, 0.04);
+  --glass-2: rgba(255, 255, 255, 0.07);
+  --glass-3: rgba(255, 255, 255, 0.11);
+  --accent: color-mix(in srgb, var(--mood) 82%, white);
+  --accent-2: color-mix(in srgb, var(--mood) 60%, white);
+  --track: rgba(255, 255, 255, 0.08);
+  --side-bg: rgba(10, 11, 16, 0.6);
+  --sheet-solid: #0e1016;
+}
+:root:not([data-theme='clean']) .aurora {
+  background:
+    radial-gradient(70% 45% at 50% -8%, color-mix(in srgb, var(--mood) 17%, transparent), transparent 72%),
+    radial-gradient(50% 35% at 100% 105%, color-mix(in srgb, var(--mood) 7%, transparent), transparent 72%),
+    radial-gradient(40% 30% at 0% 60%, color-mix(in srgb, var(--mood) 4%, transparent), transparent 70%),
+    #05060a;
+}
+:root:not([data-theme='clean']) .aurora i { display: none; }
+:root:not([data-theme='clean']) .aurora::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask: radial-gradient(80% 60% at 50% 0%, #000, transparent 75%);
+  mask: radial-gradient(80% 60% at 50% 0%, #000, transparent 75%);
+}
+:root:not([data-theme='clean']) .glass {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  border-color: rgba(255, 255, 255, 0.075);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 20px 40px -28px rgba(0, 0, 0, 0.7);
+}
+:root:not([data-theme='clean']) .hero:not(.tinted) {
+  background:
+    radial-gradient(110% 120% at 100% 0%, color-mix(in srgb, var(--mood) 22%, transparent), transparent 58%),
+    linear-gradient(160deg, #12141b, #0a0b10);
+  border-color: color-mix(in srgb, var(--mood) 16%, rgba(255, 255, 255, 0.09));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 60px -36px color-mix(in srgb, var(--mood) 55%, transparent);
+}
+:root:not([data-theme='clean']) .hero.tinted { background-blend-mode: normal; }
+:root:not([data-theme='clean']) .task {
+  background: linear-gradient(160deg, rgba(24, 26, 33, 0.88), rgba(14, 15, 20, 0.88));
+  border-color: rgba(255, 255, 255, 0.07);
+}
+:root:not([data-theme='clean']) .tabbar {
+  background: rgba(14, 15, 21, 0.72);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+:root:not([data-theme='clean']) .fab {
+  color: #0a0b10;
+  background: radial-gradient(circle at 30% 25%, #fff, #e9edf5 55%, color-mix(in srgb, var(--mood) 55%, #cfd6e4));
+  box-shadow: 0 14px 34px -10px color-mix(in srgb, var(--mood) 60%, transparent), inset 0 -3px 8px rgba(0, 0, 0, 0.12);
+}
+:root:not([data-theme='clean']) .sheet {
+  background: linear-gradient(180deg, rgba(22, 24, 31, 0.97), rgba(11, 12, 17, 0.98));
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 -30px 80px -30px rgba(0, 0, 0, 0.8);
+}
+:root:not([data-theme='clean']) .sidebar { background: rgba(9, 10, 14, 0.7); }
+:root:not([data-theme='clean']) .side-item.on { color: #0a0b10; box-shadow: none; }
+:root:not([data-theme='clean']) .btn.primary { color: #0a0b10; }
+:root:not([data-theme='clean']) .toast { background: rgba(18, 20, 27, 0.92); }
+:root:not([data-theme='clean']) .cal-day.today .n { background: var(--accent); color: #0a0b10; }
+:root:not([data-theme='clean']) .empty .orb { background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.25), rgba(255,255,255,.04) 60%); }
+:root:not([data-theme='clean']) .timer-bar { background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 30%, #12141b), #0d0e13); }
+:root:not([data-theme='clean']) .auth-card { background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); }
+.onboard .korb, .auth-art .korb { margin-bottom: 22px; }
+.splash .korb { margin: 0; }

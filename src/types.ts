@@ -136,6 +136,19 @@ export interface Settings {
   onboarded: boolean;
   dayStart: number; // ora de start timeline
   dayEnd: number;
+  /** program de lucru (HH:mm) — Kalvin „doarme” în afara lui */
+  workStart: string;
+  workEnd: string;
+  /** zilele de lucru (0 = duminică) */
+  workDays: number[];
+  /** concediu până la (inclusiv) YYYY-MM-DD */
+  vacationUntil: string | null;
+  /** pauză activă până la (timestamp) */
+  breakUntil: number | null;
+  /** cu câte ore înainte de termen te avertizează Kalvin (pentru prioritate mare) */
+  warnHours: number;
+  /** Kalvin plutitor */
+  mascot: 'right' | 'left' | 'hidden';
 }
 
 export interface AppState {

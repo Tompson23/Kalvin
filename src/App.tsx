@@ -19,6 +19,14 @@ import { Icon } from './components/Icon';
 import { Avatar, SyncBadge } from './components/Avatar';
 import { TimerBar, useRunningTask } from './components/Timer';
 import { GoalWizard } from './components/GoalWizard';
+import { KalvinOrb } from './kalvin/KalvinOrb';
+import { KalvinController } from './kalvin/KalvinController';
+import { KalvinFloatingWidget } from './kalvin/KalvinWidgets';
+import { KalvinLab } from './kalvin/KalvinLab';
+import { react } from './kalvin/state';
+
+/** laboratorul Kalvin — doar prin URL, nu e legat nicăieri în interfață */
+const LAB = typeof location !== 'undefined' && /[?&]kalvin-lab\b/.test(location.search);
 
 const TABS: { id: Tab; label: string; icon: typeof Sun }[] = [
   { id: 'today', label: 'Azi', icon: Sun },
@@ -33,12 +41,13 @@ function useTheme() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     const meta = document.querySelector('meta[name=theme-color]');
-    meta?.setAttribute('content', theme === 'clean' ? '#f4f5f7' : '#07060f');
+    meta?.setAttribute('content', theme === 'clean' ? '#f4f5f7' : '#05060a');
   }, [theme]);
 }
 
 export default function App() {
   useTheme();
+  if (LAB) return <Shell><KalvinLab /></Shell>;
   const status = useSession((s) => s.status);
   const sync = useSession((s) => s.sync);
   const dbError = useSession((s) => s.dbError);
@@ -57,7 +66,7 @@ function DbError({ message }: { message: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <div className="splash" style={{ padding: 28, textAlign: 'center' }}>
-      <div className="logo-orb" />
+      <KalvinOrb state="attention" size={110} />
       <div style={{ maxWidth: 360 }}>
         <h2 style={{ margin: '0 0 8px', color: 'var(--text)' }}>Conexiune la date eșuată</h2>
         <p className="muted" style={{ margin: 0, lineHeight: 1.45 }}>{message}</p>
@@ -139,6 +148,10 @@ function Main() {
   const confetti = useUI((u) => u.confetti);
   const onboarded = useStore((s) => s.settings.onboarded);
   const running = useRunningTask();
+  // sărbătorirea premium: reacția lui Kalvin (particule discrete) în loc de confetti
+  useEffect(() => {
+    if (confetti > 0) react('happy', 6500, 'goal-achieved', true);
+  }, [confetti]);
   const route = stack[stack.length - 1];
 
   // scurtături desktop: N = task nou, 1-5 = taburi, Esc = închide
@@ -200,6 +213,7 @@ function Main() {
         </nav>
         <TimerBar />
         <GoalWatcher />
+        <KalvinController />
         {tab !== 'stats' || route ? (
           <button className="fab" onClick={quickAdd} aria-label="Adaugă task">
             <Plus size={28} strokeWidth={2.4} />
@@ -214,7 +228,7 @@ function Main() {
       {sheet?.kind === 'settings' && <SettingsSheet />}
 
       {toast && <div className="toast" key={`toast-${toastId}`}>{toast}</div>}
-      {confetti > 0 && <Confetti key={`confetti-${confetti}`} />}
+      {onboarded && <KalvinFloatingWidget />}
       {!onboarded && <Onboarding />}
     </>
   );
@@ -299,7 +313,7 @@ function Onboarding() {
     <div className="onboard">
       <div className="aurora"><i /><i /><i /></div>
       <div className="onboard-inner">
-        <div className="logo-orb" />
+        <KalvinOrb state="happy" size={110} style={{ marginBottom: 26 }} />
         <h1>{user?.name ? `Salut, ${user.name.split(' ')[0]}!` : 'Contul tău e gata'}</h1>
         <p>Încă un pas: spune-ne cum să-ți spunem și alege stilul preferat. Le poți schimba oricând din Setări.</p>
         <input className="input" placeholder="Numele tău" value={name} onChange={(e) => setName(e.target.value)} style={{ marginBottom: 14 }} />
@@ -319,53 +333,6 @@ function Onboarding() {
   );
 }
 
-function Confetti() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const [alive, setAlive] = useState(true);
-  useEffect(() => {
-    const c = ref.current!;
-    const ctx = c.getContext('2d')!;
-    const dpr = window.devicePixelRatio || 1;
-    c.width = innerWidth * dpr;
-    c.height = innerHeight * dpr;
-    ctx.scale(dpr, dpr);
-    const colors = ['#8b7bff', '#c35cff', '#6d7bff', '#e85bd0', '#34d399', '#fbbf24', '#1f9d55'];
-    const parts = Array.from({ length: 140 }, () => ({
-      x: innerWidth / 2 + (Math.random() - 0.5) * 80,
-      y: innerHeight * 0.35,
-      vx: (Math.random() - 0.5) * 12,
-      vy: -Math.random() * 13 - 4,
-      r: Math.random() * 5 + 3,
-      c: colors[(Math.random() * colors.length) | 0],
-      rot: Math.random() * 6,
-      vr: (Math.random() - 0.5) * 0.3,
-    }));
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      ctx.clearRect(0, 0, innerWidth, innerHeight);
-      for (const p of parts) {
-        p.vy += 0.35;
-        p.vx *= 0.99;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.rot += p.vr;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.fillStyle = p.c;
-        ctx.globalAlpha = Math.max(0, 1 - (now - start) / 2600);
-        ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.6);
-        ctx.restore();
-      }
-      if (now - start < 2600) raf = requestAnimationFrame(tick);
-      else setAlive(false);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return alive ? <canvas className="confetti" ref={ref} style={{ width: '100%', height: '100%' }} /> : null;
-}
 
 /** Marchează automat obiectivele care ajung la 100% și sărbătorește */
 function GoalWatcher() {

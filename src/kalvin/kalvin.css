@@ -1,0 +1,602 @@
+/* ═════════════════ Kalvin — glass orb mascot ═════════════════ */
+
+@property --kc {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e6eeff;
+}
+
+.korb {
+  --ks: 120px;
+  --kc: #e6eeff;
+  position: relative;
+  width: var(--ks);
+  height: var(--ks);
+  flex-shrink: 0;
+  transition: --kc 0.8s ease;
+  isolation: isolate;
+}
+
+/* Lumina ambientală din jur */
+.korb-glow {
+  position: absolute;
+  inset: -38%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--kc) 30%, transparent) 0%, color-mix(in srgb, var(--kc) 10%, transparent) 38%, transparent 62%);
+  opacity: 0.75;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+  animation: k-glow 5s ease-in-out infinite;
+}
+
+.korb-float {
+  position: absolute;
+  inset: 0;
+  animation: k-float 6.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.korb-body {
+  position: absolute;
+  inset: 0;
+  animation: k-breath 5.3s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Sfera — sticlă fumurie, interior aproape negru, margine neon */
+.korb-shell {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 108%, color-mix(in srgb, var(--kc) 42%, transparent) 0%, transparent 46%),
+    radial-gradient(circle at 50% 46%, #050609 0%, #07080c 52%, #0c0e14 74%, color-mix(in srgb, var(--kc) 32%, #0b0c11) 100%);
+  box-shadow:
+    inset 0 0 0 calc(var(--ks) * 0.011) color-mix(in srgb, var(--kc) 75%, transparent),
+    inset 0 0 calc(var(--ks) * 0.07) color-mix(in srgb, var(--kc) 55%, transparent),
+    inset 0 calc(var(--ks) * -0.05) calc(var(--ks) * 0.14) color-mix(in srgb, var(--kc) 26%, transparent),
+    0 0 calc(var(--ks) * 0.05) color-mix(in srgb, var(--kc) 55%, transparent),
+    0 0 calc(var(--ks) * 0.16) color-mix(in srgb, var(--kc) 28%, transparent),
+    0 calc(var(--ks) * 0.06) calc(var(--ks) * 0.2) rgba(0, 0, 0, 0.55);
+}
+
+/* Umbră interioară — adâncime */
+.korb-core {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 46% 42%, rgba(0, 0, 0, 0.55), transparent 70%);
+}
+
+/* Energie interioară (procesare / fericire) */
+.korb-energy {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  opacity: 0;
+  background: conic-gradient(from 0deg, transparent, color-mix(in srgb, var(--kc) 35%, transparent), transparent 40%, color-mix(in srgb, var(--kc) 22%, transparent), transparent 75%);
+  filter: blur(calc(var(--ks) * 0.06));
+  transition: opacity 0.8s ease;
+}
+
+/* Lumină care călătorește pe margine */
+.korb-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+  background: conic-gradient(from 0deg, transparent 0 62%, color-mix(in srgb, var(--kc) 90%, white) 80%, transparent 92%);
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 66%, #000 70%, transparent 73%);
+  mask: radial-gradient(circle, transparent 62%, #000 66%, #000 70%, transparent 73%);
+  transition: opacity 0.8s ease;
+}
+
+/* Reflexii speculare */
+.korb-spec {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.korb-spec.a {
+  top: 6%;
+  left: 13%;
+  width: 52%;
+  height: 34%;
+  transform: rotate(-28deg);
+  background: radial-gradient(ellipse at 42% 32%, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.09) 48%, transparent 72%);
+  animation: k-spec 9s ease-in-out infinite;
+}
+.korb-spec.b {
+  top: 5%;
+  left: 7%;
+  width: 86%;
+  height: 86%;
+  border-top: calc(var(--ks) * 0.012) solid rgba(255, 255, 255, 0.45);
+  border-left: calc(var(--ks) * 0.006) solid rgba(255, 255, 255, 0.12);
+  transform: rotate(-22deg);
+  filter: blur(0.4px);
+  -webkit-mask: linear-gradient(120deg, #000 25%, transparent 55%);
+  mask: linear-gradient(120deg, #000 25%, transparent 55%);
+}
+.korb-spec.c {
+  right: 17%;
+  bottom: 14%;
+  width: 18%;
+  height: 10%;
+  transform: rotate(-35deg);
+  background: radial-gradient(ellipse, rgba(255, 255, 255, 0.16), transparent 70%);
+}
+
+/* Inel neon fin */
+.korb-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: calc(var(--ks) * 0.006) solid color-mix(in srgb, var(--kc) 55%, white);
+  opacity: 0.55;
+  -webkit-mask: linear-gradient(200deg, transparent 30%, #000 75%);
+  mask: linear-gradient(200deg, transparent 30%, #000 75%);
+}
+
+.korb-floor {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -9%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--kc) 40%, transparent), transparent 70%);
+  filter: blur(calc(var(--ks) * 0.035));
+  opacity: 0.7;
+  animation: k-floor 6.2s ease-in-out infinite;
+}
+
+/* ───────── Ochii ───────── */
+.korb-eyes {
+  --lx: 0%;
+  --ly: 0%;
+  position: absolute;
+  inset: 0;
+  transform: translate(var(--lx), var(--ly));
+  transition: transform 0.45s cubic-bezier(0.3, 0.8, 0.3, 1);
+  filter: drop-shadow(0 0 calc(var(--ks) * 0.025) var(--kc)) drop-shadow(0 0 calc(var(--ks) * 0.06) color-mix(in srgb, var(--kc) 60%, transparent));
+}
+.korb-eyes .eye {
+  position: absolute;
+  display: block;
+  top: 44%;
+  width: 9%;
+  height: 26%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kc) 45%, white);
+  border: 0 solid transparent;
+  transform: translate(-50%, -50%);
+  transition:
+    width 0.6s cubic-bezier(0.4, 0.1, 0.2, 1),
+    height 0.6s cubic-bezier(0.4, 0.1, 0.2, 1),
+    left 0.6s cubic-bezier(0.4, 0.1, 0.2, 1),
+    top 0.6s cubic-bezier(0.4, 0.1, 0.2, 1),
+    border-radius 0.6s ease,
+    border-width 0.6s ease,
+    background-color 0.6s ease,
+    transform 0.6s cubic-bezier(0.4, 0.1, 0.2, 1),
+    opacity 0.5s ease;
+}
+.korb-eyes .eye.l { left: 38%; }
+.korb-eyes .eye.r { left: 62%; }
+.korb-eyes .eye.m { left: 50%; opacity: 0; width: 1%; height: 1%; }
+
+/* Clipit / îngustare / lărgire (adăugate de controler) */
+.korb-eyes.blink .eye.l,
+.korb-eyes.blink .eye.r { transform: translate(-50%, -50%) scaleY(0.08); transition-duration: 0.09s; }
+.korb-eyes.widen .eye.l,
+.korb-eyes.widen .eye.r { transform: translate(-50%, -50%) scale(1.14); }
+
+/* NORMAL — capsule verticale */
+.s-normal .korb-eyes .eye.l,
+.s-normal .korb-eyes .eye.r { width: 9%; height: 26%; }
+
+/* FOCUS / FURIOS — ochi înguști, înclinați spre interior */
+.s-angry .korb-eyes .eye.l,
+.s-angry .korb-eyes .eye.r { width: 23%; height: 8.5%; top: 45%; border-radius: 60% 60% 45% 45% / 100% 100% 40% 40%; }
+.s-angry .korb-eyes .eye.l { left: 35%; transform: translate(-50%, -50%) rotate(17deg); }
+.s-angry .korb-eyes .eye.r { left: 65%; transform: translate(-50%, -50%) rotate(-17deg); }
+.s-angry .korb-eyes.squint .eye.l { transform: translate(-50%, -50%) rotate(19deg) scaleY(0.55); }
+.s-angry .korb-eyes.squint .eye.r { transform: translate(-50%, -50%) rotate(-19deg) scaleY(0.55); }
+.s-angry .korb-eyes.blink .eye.l { transform: translate(-50%, -50%) rotate(17deg) scaleY(0.1); }
+.s-angry .korb-eyes.blink .eye.r { transform: translate(-50%, -50%) rotate(-17deg) scaleY(0.1); }
+
+/* PROCESARE — trei puncte */
+.s-processing .korb-eyes .eye { width: 7.6%; height: 7.6%; top: 47%; border-radius: 50%; opacity: 1; }
+.s-processing .korb-eyes .eye.l { left: 34%; }
+.s-processing .korb-eyes .eye.m { left: 50%; }
+.s-processing .korb-eyes .eye.r { left: 66%; }
+
+/* FINALIZAT / FERICIT — arcuri în sus */
+.s-happy .korb-eyes .eye.l,
+.s-happy .korb-eyes .eye.r {
+  width: 20%;
+  height: 11%;
+  top: 47%;
+  background-color: transparent;
+  border-color: color-mix(in srgb, var(--kc) 55%, white);
+  border-width: calc(var(--ks) * 0.036) calc(var(--ks) * 0.036) 0 calc(var(--ks) * 0.036);
+  border-radius: 999px 999px 0 0 / 999px 999px 0 0;
+}
+.s-happy .korb-eyes.blink .eye.l,
+.s-happy .korb-eyes.blink .eye.r { transform: translate(-50%, -30%) scaleY(0.35); transition-duration: 0.18s; }
+
+/* ATENȚIE / ÎNGRIJORAT — ovale mari */
+.s-attention .korb-eyes .eye.l,
+.s-attention .korb-eyes .eye.r { width: 13%; height: 31%; top: 45%; border-radius: 50%; }
+.s-attention .korb-eyes .eye.l { left: 37%; }
+.s-attention .korb-eyes .eye.r { left: 63%; }
+
+/* REPAUS — ochi închiși, arcuri în jos */
+.s-sleeping .korb-eyes .eye.l,
+.s-sleeping .korb-eyes .eye.r {
+  width: 20%;
+  height: 8.5%;
+  top: 50%;
+  background-color: transparent;
+  border-color: color-mix(in srgb, var(--kc) 55%, white);
+  border-width: 0 calc(var(--ks) * 0.032) calc(var(--ks) * 0.032) calc(var(--ks) * 0.032);
+  border-radius: 0 0 999px 999px / 0 0 999px 999px;
+}
+
+/* ───────── Animații per stare ───────── */
+.s-normal .korb-float { animation: k-float 6.2s ease-in-out infinite; }
+
+.s-angry .korb-float { animation: k-float-tense 4.1s ease-in-out infinite; }
+.s-angry .korb-body { animation: k-breath 3.7s ease-in-out infinite, k-frustrated 7.3s ease-in-out infinite; }
+.s-angry .korb-glow { animation: k-pulse-irregular 3.3s ease-in-out infinite; }
+
+.s-processing .korb-float { animation: k-float 3.6s ease-in-out infinite; }
+.s-processing .korb-energy { opacity: 1; animation: k-spin 4.5s linear infinite; }
+.s-processing .korb-sweep { opacity: 1; animation: k-spin 2.4s linear infinite; }
+.s-processing .korb-eyes .eye { animation: k-dot 1.3s ease-in-out infinite; }
+.s-processing .korb-eyes .eye.m { animation-delay: 0.18s; }
+.s-processing .korb-eyes .eye.r { animation-delay: 0.36s; }
+
+.s-happy .korb-float { animation: k-float-happy 3.4s ease-in-out infinite; }
+.s-happy .korb-glow { animation: k-glow-happy 3.4s ease-in-out infinite; }
+.s-happy .korb-energy { opacity: 0.55; animation: k-spin 9s linear infinite; }
+
+.s-attention .korb-float { animation: k-float-nervous 4.6s ease-in-out infinite; }
+.s-attention .korb-body { animation: k-breath 3.1s ease-in-out infinite, k-tremble 3.8s linear infinite; }
+.s-attention .korb-glow { animation: k-pulse-irregular 2.1s ease-in-out infinite; }
+
+.s-sleeping .korb-float { animation: k-float-sleep 7.6s ease-in-out infinite; }
+.s-sleeping .korb-body { animation: k-breath-sleep 7.6s ease-in-out infinite; }
+.s-sleeping .korb-glow { animation: k-glow 7.6s ease-in-out infinite; }
+.s-sleeping .korb-spec.a { animation-duration: 16s; }
+
+/* ───────── Efecte de stare ───────── */
+.korb-fx { position: absolute; inset: 0; pointer-events: none; }
+.fx-alert {
+  position: absolute;
+  top: -12%;
+  right: -16%;
+  width: 34%;
+  height: 34%;
+  fill: none;
+  stroke: var(--kc);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px var(--kc));
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.s-attention .fx-alert { opacity: 1; animation: k-alert 2.2s ease-in-out infinite; }
+
+.fx-z {
+  position: absolute;
+  top: -4%;
+  right: -6%;
+  font-family: var(--font);
+  font-weight: 800;
+  color: var(--kc);
+  text-shadow: 0 0 8px var(--kc);
+  opacity: 0;
+  font-size: calc(var(--ks) * 0.13);
+  line-height: 1;
+}
+.s-sleeping .fx-z { animation: k-z 4.2s ease-in-out infinite; }
+.s-sleeping .fx-z.z2 { animation-delay: 1.4s; font-size: calc(var(--ks) * 0.16); }
+.s-sleeping .fx-z.z3 { animation-delay: 2.8s; font-size: calc(var(--ks) * 0.2); }
+
+.fx-p {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--ks) * 0.035);
+  height: calc(var(--ks) * 0.035);
+  border-radius: 50%;
+  background: var(--kc);
+  box-shadow: 0 0 6px var(--kc);
+  opacity: 0;
+}
+.korb.major.s-happy .fx-p { animation: k-particle 1.8s ease-out infinite; animation-delay: var(--d); }
+
+/* Mărimi mici: efectele mai discrete */
+.korb.small .korb-spec.c { display: none; }
+.korb.small .korb-glow { inset: -30%; }
+
+/* ───────── Keyframes ───────── */
+@keyframes k-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--ks) * -0.045)); } }
+@keyframes k-float-tense { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(calc(var(--ks) * -0.025)) rotate(-2deg); } 60% { transform: translateY(calc(var(--ks) * -0.035)) rotate(2deg); } }
+@keyframes k-float-happy { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(calc(var(--ks) * -0.07)); } 55% { transform: translateY(calc(var(--ks) * -0.06)); } }
+@keyframes k-float-nervous { 0%, 100% { transform: translateY(0); } 23% { transform: translateY(calc(var(--ks) * -0.03)); } 41% { transform: translateY(calc(var(--ks) * -0.012)); } 67% { transform: translateY(calc(var(--ks) * -0.04)); } }
+@keyframes k-float-sleep { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--ks) * -0.03)); } }
+@keyframes k-breath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012); } }
+@keyframes k-breath-sleep { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@keyframes k-glow { 0%, 100% { opacity: 0.65; transform: scale(1); } 50% { opacity: 0.85; transform: scale(1.04); } }
+@keyframes k-glow-happy { 0%, 100% { opacity: 0.7; transform: scale(1); } 45% { opacity: 1; transform: scale(1.12); } }
+@keyframes k-pulse-irregular { 0%, 100% { opacity: 0.6; } 18% { opacity: 0.95; } 27% { opacity: 0.7; } 54% { opacity: 0.9; } 71% { opacity: 0.62; } }
+@keyframes k-frustrated {
+  0%, 82%, 100% { transform: rotate(0) translateX(0); }
+  84% { transform: rotate(-3deg) translateX(-1.5%); }
+  87% { transform: rotate(3deg) translateX(1.5%); }
+  90% { transform: rotate(-2deg) translateX(-1%); }
+  93% { transform: rotate(1deg) translateX(0.5%); }
+}
+@keyframes k-tremble {
+  0%, 60%, 100% { transform: translate(0, 0); }
+  62% { transform: translate(0.6%, 0); }
+  64% { transform: translate(-0.6%, 0.3%); }
+  66% { transform: translate(0.5%, -0.3%); }
+  68% { transform: translate(-0.4%, 0); }
+  70% { transform: translate(0, 0); }
+}
+@keyframes k-spin { to { transform: rotate(360deg); } }
+@keyframes k-spec { 0%, 100% { transform: rotate(-28deg) translate(0, 0); opacity: 1; } 50% { transform: rotate(-24deg) translate(3%, 2%); opacity: 0.8; } }
+@keyframes k-floor { 0%, 100% { transform: scaleX(1); opacity: 0.7; } 50% { transform: scaleX(0.86); opacity: 0.45; } }
+@keyframes k-dot { 0%, 100% { opacity: 0.35; transform: translate(-50%, -50%) scale(0.8); } 40% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } }
+@keyframes k-alert { 0%, 100% { opacity: 0.25; transform: scale(0.92); } 30%, 60% { opacity: 1; transform: scale(1); } }
+@keyframes k-z {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
+  20% { opacity: 1; }
+  80% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate(calc(var(--ks) * 0.12), calc(var(--ks) * -0.3)) scale(1.1); }
+}
+@keyframes k-particle {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateY(0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(var(--ks) * -0.85)); }
+}
+
+/* Mișcare redusă: fără plutire / tremur, doar tranziții de culoare și formă */
+@media (prefers-reduced-motion: reduce) {
+  .korb *,
+  .korb { animation: none !important; }
+  .s-sleeping .fx-z.z1 { opacity: 0.8; }
+  .s-attention .fx-alert { opacity: 1; }
+}
+.korb.reduced *,
+.korb.reduced { animation: none !important; }
+
+/* Temă luminoasă: sfera rămâne sticlă închisă; lumina din jur mai discretă */
+[data-theme='clean'] .korb-glow { opacity: 0.45; }
+[data-theme='clean'] .korb-shell {
+  box-shadow:
+    inset 0 0 0 calc(var(--ks) * 0.011) color-mix(in srgb, var(--kc) 75%, transparent),
+    inset 0 0 calc(var(--ks) * 0.07) color-mix(in srgb, var(--kc) 55%, transparent),
+    inset 0 calc(var(--ks) * -0.05) calc(var(--ks) * 0.14) color-mix(in srgb, var(--kc) 26%, transparent),
+    0 calc(var(--ks) * 0.08) calc(var(--ks) * 0.22) rgba(16, 24, 40, 0.35);
+}
+[data-hidden] .korb,
+[data-hidden] .korb * { animation-play-state: paused !important; }
+
+/* ═════════════════ Kalvin widgets ═════════════════ */
+.k-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 9px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: color-mix(in srgb, var(--kc) 80%, white);
+  background: color-mix(in srgb, var(--kc) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kc) 38%, transparent);
+  transition: --kc 0.8s ease;
+  white-space: nowrap;
+}
+.k-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--kc); box-shadow: 0 0 8px var(--kc); display: block; }
+.k-pill-sub { font-weight: 500; opacity: 0.7; }
+[data-theme='clean'] .k-pill { color: color-mix(in srgb, var(--kc) 55%, #111); background: color-mix(in srgb, var(--kc) 16%, #fff); }
+
+/* Dashboard */
+.k-dash {
+  position: relative;
+  overflow: hidden;
+  padding: 18px;
+  margin-bottom: 14px;
+  border-radius: 28px;
+  background:
+    radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--kc) 16%, transparent), transparent 60%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015));
+  border: 1px solid color-mix(in srgb, var(--kc) 18%, rgba(255, 255, 255, 0.08));
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 50px -32px color-mix(in srgb, var(--kc) 60%, transparent);
+  transition: --kc 0.8s ease, border-color 0.8s ease;
+}
+.k-dash-top { display: flex; align-items: center; gap: 16px; }
+.k-dash-orb { flex-shrink: 0; padding: 6px; margin: -6px; border-radius: 50%; }
+.k-dash-orb:focus-visible { outline: 2px solid var(--kc); outline-offset: 4px; }
+.k-dash-h { font-size: 18px; font-weight: 700; letter-spacing: -0.015em; margin-top: 9px; line-height: 1.25; }
+.k-dash-m { font-size: 13.5px; color: var(--text-2); margin-top: 4px; line-height: 1.4; }
+.k-dash-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.k-dash-stats span { font-size: 12px; padding: 5px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); color: var(--text-2); }
+.k-dash-stats b { color: var(--text); font-weight: 650; }
+.k-dash-stats .bad b { color: var(--bad); }
+.k-dash-actions { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
+.k-dash-actions .k-rec { flex: 1; min-width: 0; }
+.k-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--kc) 75%, white);
+  background: color-mix(in srgb, var(--kc) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kc) 30%, transparent);
+  flex-shrink: 0;
+}
+[data-theme='clean'] .k-dash { background: radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--kc) 14%, #fff), #fff 60%); border-color: var(--line); box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px -16px rgba(16,24,40,.14); }
+[data-theme='clean'] .k-dash-stats span { background: #f6f7f9; }
+[data-theme='clean'] .k-more { color: color-mix(in srgb, var(--kc) 50%, #111); }
+
+/* Recomandări */
+.k-rec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 16px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  transition: background 0.15s, transform 0.15s;
+}
+.k-rec:active { transform: scale(0.98); }
+@media (hover: hover) { .k-rec:hover { background: rgba(255, 255, 255, 0.08); } }
+.k-rec-ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; color: #0a0b10; background: var(--kc); box-shadow: 0 6px 16px -6px var(--kc); }
+.k-rec-l { display: block; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-rec-h { display: block; font-size: 12px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-rec.compact { padding: 8px 10px; }
+[data-theme='clean'] .k-rec { background: #fff; }
+
+/* Floating */
+.k-float {
+  position: fixed;
+  z-index: 23;
+  bottom: calc(var(--safe-bottom) + var(--tabbar-h) + 96px);
+  right: 18px;
+  transition: opacity 0.35s ease, transform 0.35s ease, bottom 0.35s ease;
+}
+.k-float.pos-left { right: auto; left: 18px; bottom: calc(var(--safe-bottom) + var(--tabbar-h) + 22px); }
+.app.has-timer ~ .k-float { bottom: calc(var(--safe-bottom) + var(--tabbar-h) + 166px); }
+.app.has-timer ~ .k-float.pos-left { bottom: calc(var(--safe-bottom) + var(--tabbar-h) + 92px); }
+[data-kalvin-dash] .k-float:not(.open) { opacity: 0; transform: scale(0.7); pointer-events: none; }
+.k-float-btn { display: block; border-radius: 50%; transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1), filter 0.25s; }
+.k-float-btn .korb { --ks: 56px !important; width: 56px; height: 56px; }
+.k-float-btn:hover { transform: scale(1.08); filter: brightness(1.15); }
+.k-float-btn:active { transform: scale(0.94); }
+.k-float-btn:focus-visible { outline: 2px solid var(--kc); outline-offset: 5px; }
+.k-float.open .k-float-btn { transform: scale(1.06); }
+.k-tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 0;
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text);
+  background: rgba(16, 18, 24, 0.92);
+  border: 1px solid color-mix(in srgb, var(--kc) 35%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+  animation: toastIn 0.25s ease;
+}
+.k-float.pos-left .k-tip { right: auto; left: 0; }
+.k-tip b { color: color-mix(in srgb, var(--kc) 75%, white); }
+[data-theme='clean'] .k-tip { background: #111418; color: #fff; }
+@media (min-width: 960px) {
+  .k-float { bottom: 28px; right: 28px; }
+  .k-float.pos-left { left: 292px; bottom: 28px; }
+  .k-float-btn .korb { --ks: 68px !important; width: 68px; height: 68px; }
+  .app.has-timer ~ .k-float { bottom: 104px; }
+  .app.has-timer ~ .k-float.pos-left { bottom: 28px; }
+}
+
+/* Insights panel */
+.k-panel-backdrop { position: fixed; inset: 0; z-index: 55; background: rgba(3, 4, 8, 0.45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: fadeIn 0.25s ease; }
+.k-panel-backdrop.closing { animation: fadeOut 0.22s ease forwards; }
+.k-panel {
+  position: fixed;
+  z-index: 56;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: calc(100% - var(--safe-top) - 40px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 30px 30px 0 0;
+  background:
+    radial-gradient(100% 60% at 0% 0%, color-mix(in srgb, var(--kc) 14%, transparent), transparent 70%),
+    linear-gradient(180deg, rgba(20, 22, 29, 0.97), rgba(10, 11, 15, 0.98));
+  border: 1px solid color-mix(in srgb, var(--kc) 25%, rgba(255, 255, 255, 0.1));
+  border-bottom: 0;
+  box-shadow: 0 -30px 80px -30px color-mix(in srgb, var(--kc) 45%, transparent);
+  backdrop-filter: blur(40px) saturate(160%);
+  -webkit-backdrop-filter: blur(40px) saturate(160%);
+  animation: sheetIn 0.42s cubic-bezier(0.2, 0.9, 0.2, 1);
+  transition: --kc 0.8s ease;
+}
+.k-panel.closing { animation: sheetOut 0.22s ease-in forwards; }
+.k-panel-head { display: flex; align-items: center; gap: 12px; padding: 18px 18px 12px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.k-panel-h { font-size: 16px; font-weight: 700; margin: 6px 0 2px; line-height: 1.3; }
+.k-panel-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 18px calc(var(--safe-bottom) + 22px); }
+.k-summary { margin: 0 0 14px; font-size: 14.5px; line-height: 1.5; color: var(--text-2); }
+.k-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.k-metrics > div { padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
+.k-metrics span { display: block; font-size: 11px; color: var(--text-3); font-weight: 600; }
+.k-metrics b { display: block; font-size: 19px; font-weight: 400; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.k-metrics b small { font-size: 12px; color: var(--text-3); }
+.k-metrics .bad b { color: var(--bad); }
+.k-next { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 11px 13px; border-radius: 14px; font-size: 13.5px; color: var(--text-2); background: color-mix(in srgb, var(--kc) 9%, transparent); border: 1px solid color-mix(in srgb, var(--kc) 22%, transparent); }
+.k-next svg { color: var(--kc); flex-shrink: 0; }
+.k-next b { color: var(--text); }
+.k-sec { margin-top: 18px; }
+.k-sec-t { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-3); margin-bottom: 8px; }
+.k-sec ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.k-sec li { display: flex; gap: 9px; align-items: flex-start; font-size: 14px; line-height: 1.4; }
+.k-sec li .ok { color: #42f5a7; flex-shrink: 0; margin-top: 3px; }
+.k-sec li > i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: 7px; background: #ffc94a; }
+.k-sec li.sev-3 > i { background: #ff454f; box-shadow: 0 0 6px #ff454f; }
+.k-sec li.sev-1 > i { background: var(--text-3); }
+.k-recs { display: flex; flex-direction: column; gap: 8px; }
+.k-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; }
+.k-week > div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.k-week-bar { height: 54px; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.k-week-bar i { width: 60%; min-height: 3px; border-radius: 6px; background: var(--track); display: flex; align-items: flex-end; overflow: hidden; }
+.k-week-bar b { display: block; width: 100%; background: var(--kc); border-radius: 6px; }
+.k-week small { font-size: 10.5px; color: var(--text-3); }
+.k-week small.today { color: var(--kc); font-weight: 700; }
+[data-theme='clean'] .k-panel { background: radial-gradient(100% 60% at 0% 0%, color-mix(in srgb, var(--kc) 14%, #fff), #fff 70%); border-color: var(--line); }
+[data-theme='clean'] .k-metrics > div { background: #f6f7f9; }
+@media (min-width: 960px) {
+  .k-panel-backdrop { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .k-panel {
+    left: auto;
+    right: 28px;
+    bottom: 112px;
+    width: 420px;
+    max-height: min(72vh, 760px);
+    border-radius: 26px;
+    border-bottom: 1px solid color-mix(in srgb, var(--kc) 25%, rgba(255, 255, 255, 0.1));
+    transform-origin: bottom right;
+    animation: k-pop 0.32s cubic-bezier(0.2, 0.9, 0.2, 1);
+  }
+  .k-panel.pos-left { right: auto; left: 292px; transform-origin: bottom left; }
+  .k-panel.closing { animation: k-pop-out 0.2s ease-in forwards; }
+}
+@keyframes k-pop { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes k-pop-out { to { opacity: 0; transform: translateY(8px) scale(0.97); } }
+
+/* Lab */
+.lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.lab-cell { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 10px 16px; border-radius: 24px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); }
+.lab-cell.on { border-color: var(--kc); }
+.lab-out { font-size: 11.5px; white-space: pre-wrap; background: rgba(0, 0, 0, 0.3); padding: 12px; border-radius: 12px; margin: 14px 0 6px; max-height: 260px; overflow: auto; }
+.k-dash-actions > span:empty { flex: 1; }

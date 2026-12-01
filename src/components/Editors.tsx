@@ -398,6 +398,60 @@ export function SettingsSheet() {
       </div>
 
       <div className="field">
+        <label>Kalvin · program și preferințe</label>
+        <div className="group">
+          <div className="group-row">
+            <span className="grow">Program de lucru</span>
+            <input type="time" className="bare" style={{ flex: '0 0 auto', color: 'var(--text-2)' }} value={settings.workStart} onChange={(e) => e.target.value && actions.updateSettings({ workStart: e.target.value })} />
+            <span className="faint">–</span>
+            <input type="time" className="bare" style={{ flex: '0 0 auto', color: 'var(--text-2)' }} value={settings.workEnd} onChange={(e) => e.target.value && actions.updateSettings({ workEnd: e.target.value })} />
+          </div>
+          <div className="group-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+            <span className="small muted">Zile de lucru (în rest Kalvin se odihnește)</span>
+            <div className="wd-pick" style={{ marginTop: 6 }}>
+              {WEEKDAYS_MON_FIRST.map((d) => {
+                const on = settings.workDays.includes(d);
+                return (
+                  <button key={d} type="button" className={on ? 'on' : ''} onClick={() => actions.updateSettings({ workDays: on ? settings.workDays.filter((x) => x !== d) : [...settings.workDays, d] })}>
+                    {WEEKDAYS_SHORT[d]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="group-row">
+            <span className="grow">Avertizare termene</span>
+            <select className="bare" style={{ background: 'none', border: 0, color: 'var(--text-2)' }} value={settings.warnHours} onChange={(e) => actions.updateSettings({ warnHours: +e.target.value })}>
+              {[6, 12, 24, 48, 72].map((h) => <option key={h} value={h}>cu {h}h înainte</option>)}
+            </select>
+          </div>
+          <div className="group-row">
+            <span className="grow">Concediu până la</span>
+            {settings.vacationUntil && <button type="button" className="faint" onClick={() => actions.updateSettings({ vacationUntil: null })} aria-label="Anulează concediul"><X size={15} /></button>}
+            <input type="date" className="bare" style={{ flex: '0 0 auto', color: 'var(--text-2)' }} value={settings.vacationUntil || ''} min={todayKey()} onChange={(e) => actions.updateSettings({ vacationUntil: e.target.value || null })} />
+          </div>
+          <div className="group-row">
+            <span className="grow">{settings.breakUntil && settings.breakUntil > Date.now() ? `Pauză până la ${new Date(settings.breakUntil).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}` : 'Ia o pauză'}</span>
+            {settings.breakUntil && settings.breakUntil > Date.now() ? (
+              <button type="button" className="chip on" onClick={() => actions.updateSettings({ breakUntil: null })}>Încheie</button>
+            ) : (
+              [15, 30, 60].map((m) => (
+                <button key={m} type="button" className="chip" style={{ padding: '6px 10px' }} onClick={() => { actions.updateSettings({ breakUntil: Date.now() + m * 60000 }); nav.toast(`Pauză ${m} min ☕`); }}>{m}m</button>
+              ))
+            )}
+          </div>
+          <div className="group-row">
+            <span className="grow">Kalvin plutitor</span>
+            <select className="bare" style={{ background: 'none', border: 0, color: 'var(--text-2)' }} value={settings.mascot} onChange={(e) => actions.updateSettings({ mascot: e.target.value as 'right' | 'left' | 'hidden' })}>
+              <option value="right">Dreapta</option>
+              <option value="left">Stânga</option>
+              <option value="hidden">Ascuns</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="field">
         <label>Numele tău</label>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Cum să-ți spun?" />
       </div>
