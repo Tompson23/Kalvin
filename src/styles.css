@@ -2521,11 +2521,11 @@ kbd {
 @media (max-width: 380px) { .qa-when { padding: 6px 8px; font-size: 0; gap: 0; } .qa-when svg { width: 16px; height: 16px; } }
 /* Logo: Glacial Indifference Bold (OFL), doar literele k a l v i n (subset ~1 KB) */
 @font-face { font-family: 'Kalvin Logo'; src: url('./assets/fonts/glacial-bold-kalvin.woff2') format('woff2'); font-weight: 700; font-display: block; }
-.brand-word { font-family: 'Kalvin Logo', var(--font); font-weight: 700; letter-spacing: 0.01em; font-size: 21px; line-height: 1; background: linear-gradient(180deg, #fff, rgba(230,238,255,.7)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand-word { font-family: 'Kalvin Logo', var(--font); font-weight: 700; letter-spacing: 0.01em; font-size: 21px; line-height: 1; color: #fff; }
 .brand-word.big { font-size: 52px; letter-spacing: 0.01em; margin: 0 0 8px; }
 .brand { gap: 12px !important; }
 .brand-orb .korb-fx, .brand-orb .korb-floor { display: none; }
-[data-theme='clean'] .brand-word { background: linear-gradient(180deg, #111418, #3a3f47); -webkit-background-clip: text; background-clip: text; }
+[data-theme='clean'] .brand-word { color: #111418; }
 @media (min-width: 960px) { .brand-word.big { font-size: 68px; } }
 
 /* ═════════════════ Editor / sheets — premium glass v2 ═════════════════ */
