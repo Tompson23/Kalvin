@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BarChart3, CalendarDays, FolderKanban, Inbox, Plus, Settings2, Sun, Target } from './components/icons';
+import { BarChart3, CalendarDays, FolderKanban, CheckCircle2, Inbox, Plus, Settings2, Sun, Target } from './components/icons';
 import { actions, getState, hasContent, newTask, useStore } from './store';
 import { goalStats } from './logic';
 import { haptic, nav, Tab, useUI } from './ui';
@@ -8,6 +8,7 @@ import { authApi } from './firebase';
 import { Today } from './screens/Today';
 import { Calendar } from './screens/Calendar';
 import { InboxScreen, ProjectDetail, Projects } from './screens/Projects';
+import { HistoryScreen } from './screens/History';
 import { GoalDetail, Goals } from './screens/Goals';
 import { Stats } from './screens/Stats';
 import { TaskEditor } from './components/TaskEditor';
@@ -186,6 +187,7 @@ function Main() {
   if (route?.name === 'project') screen = <ProjectDetail key={'p' + route.id} id={route.id} />;
   else if (route?.name === 'goal') screen = <GoalDetail key={'g' + route.id} id={route.id} />;
   else if (route?.name === 'inbox') screen = <InboxScreen key="inbox" />;
+  else if (route?.name === 'history') screen = <HistoryScreen key="history" />;
   else if (tab === 'today') screen = <Today key="today" />;
   else if (tab === 'calendar') screen = <Calendar key="cal" />;
   else if (tab === 'projects') screen = <Projects key="proj" />;
@@ -221,6 +223,7 @@ function Main() {
         <TimerBar />
         <GoalWatcher />
         <KalvinController />
+        <GoalProjectSync />
         {tab !== 'stats' || route ? (
           <button className="fab" onClick={quickAdd} aria-label="Adaugă task">
             <Plus size={28} strokeWidth={2.4} />
@@ -274,6 +277,9 @@ function Sidebar() {
       })}
       <button className={`side-item ${route?.name === 'inbox' ? 'on' : ''}`} onClick={() => { nav.tab('projects'); nav.push({ name: 'inbox' }); }}>
         <Inbox size={18} /> <span className="grow">Inbox</span> {inboxCount > 0 && <span className="count">{inboxCount}</span>}
+      </button>
+      <button className={`side-item ${route?.name === 'history' ? 'on' : ''}`} onClick={() => { nav.tab('today'); nav.push({ name: 'history' }); }}>
+        <CheckCircle2 size={18} /> <span className="grow">Istoric</span>
       </button>
 
       {projects.length > 0 && (
@@ -371,4 +377,14 @@ function GoalWatcher() {
 /** Iconița tabului Dashboard: Kalvin în miniatură, în starea curentă */
 function KalvinTabIcon({ size = 22 }: { size?: number }) {
   return <KalvinOrb size={Number(size) + 4} label={false} className="tab-orb" />;
+}
+
+/** Ține acțiunile obiectivelor sincronizate în proiectele legate (inclusiv date mai vechi) */
+function GoalProjectSync() {
+  const sig = useStore((s) => `${s.tasks.length}|${s.goals.map((g) => g.id + (g.projectId || '')).join(',')}|${s.projects.map((p) => p.id + (p.goalId || '')).join(',')}|${s.tasks.filter((t) => t.goalId && !t.projectId).length}`);
+  useEffect(() => {
+    const t = window.setTimeout(() => actions.syncGoalProjects(), 400);
+    return () => window.clearTimeout(t);
+  }, [sig]);
+  return null;
 }

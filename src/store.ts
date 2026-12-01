@@ -380,6 +380,25 @@ export const actions = {
       tasks: [...s.tasks, ...tasks.map((t) => (g.projectId && !t.projectId ? { ...t, projectId: g.projectId } : t))],
     }));
   },
+  /**
+   * Sincronizare automată obiectiv ↔ proiect: dacă un obiectiv e legat de un proiect
+   * (goal.projectId sau project.goalId), toate acțiunile lui fără proiect intră în proiect.
+   * Rulează la fiecare schimbare; nu face nimic dacă nu e ceva de sincronizat.
+   */
+  syncGoalProjects() {
+    const s = getState();
+    const map = new Map<string, string>();
+    for (const g of s.goals) if (g.projectId && s.projects.some((p) => p.id === g.projectId)) map.set(g.id, g.projectId);
+    for (const p of s.projects) if (p.goalId && !map.has(p.goalId) && s.goals.some((g) => g.id === p.goalId)) map.set(p.goalId, p.id);
+    const needTasks = s.tasks.some((t) => t.goalId && !t.projectId && map.has(t.goalId));
+    const needGoals = s.goals.some((g) => map.has(g.id) && g.projectId !== map.get(g.id));
+    if (!needTasks && !needGoals) return;
+    setState((st) => ({
+      ...st,
+      goals: st.goals.map((g) => (map.has(g.id) && g.projectId !== map.get(g.id) ? { ...g, projectId: map.get(g.id)! } : g)),
+      tasks: st.tasks.map((t) => (t.goalId && !t.projectId && map.has(t.goalId) ? { ...t, projectId: map.get(t.goalId)! } : t)),
+    }));
+  },
   /** Leagă obiectivul de un proiect: acțiunile fără proiect sunt mutate în el (sincronizare) */
   linkGoalProject(goalId: string, projectId: string | null) {
     setState((s) => ({
@@ -411,7 +430,7 @@ export const actions = {
   updateSubtask(taskId: string, subId: string, patch: Partial<Subtask>) {
     setState((s) => ({
       ...s,
-      tasks: s.tasks.map((t) => (t.id === taskId ? { ...t, subtasks: t.subtasks.map((st) => (st.id === subId ? { ...st, ...patch } : st)) } : t)),
+      tasks: s.tasks.map((t) => (t.id === taskId ? { ...t, subtasks: t.subtasks.map((st) => (st.id === subId ? { ...st, ...patch, ...('done' in patch && patch.done !== st.done ? { doneAt: patch.done ? Date.now() : null } : {}) } : st)) } : t)),
     }));
   },
   deleteSubtask(taskId: string, subId: string) {
@@ -425,7 +444,7 @@ export const actions = {
     setState((s) => ({
       ...s,
       tasks: s.tasks.map((t) =>
-        t.id === taskId ? { ...t, subtasks: t.subtasks.map((st) => (st.id === subId ? { ...st, done: !st.done, timeLog: st.timeLog ? stopLog(st.timeLog) : st.timeLog } : st)) } : t
+        t.id === taskId ? { ...t, subtasks: t.subtasks.map((st) => (st.id === subId ? { ...st, done: !st.done, doneAt: st.done ? null : Date.now(), timeLog: st.timeLog ? stopLog(st.timeLog) : st.timeLog } : st)) } : t
       ),
     }));
   },

@@ -6,7 +6,8 @@ export type Tab = 'today' | 'calendar' | 'projects' | 'goals' | 'stats';
 export type Route =
   | { name: 'project'; id: string }
   | { name: 'goal'; id: string }
-  | { name: 'inbox' };
+  | { name: 'inbox' }
+  | { name: 'history' };
 
 export type SheetState =
   | { kind: 'task'; task: Task; isNew: boolean }

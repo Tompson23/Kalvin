@@ -60,6 +60,7 @@ export function QuickActions() {
     { l: 'Obiectiv', i: <Target size={22} />, c: '#a855f7', f: () => nav.open({ kind: 'goal', isNew: true, goal: newGoal() }) },
     { l: 'Pomodoro', i: <Timer size={22} />, c: '#ff5b8a', f: () => document.getElementById('pomodoro')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) },
     { l: 'Insights', i: <Sparkle size={22} />, c: '#42f5a7', f: () => kalvinPanel.open() },
+    { l: 'Istoric', i: <Check size={22} />, c: '#75d7ff', f: () => nav.push({ name: 'history' }) },
   ];
   return (
     <div className="qactions">
@@ -141,6 +142,7 @@ export function AreaDay({ area: a, today }: { area: Area; today: string }) {
               <Check size={13} /> Făcute · {finished.length} {showDone ? '▴' : '▾'}
             </button>
             {showDone && finished.map(({ task, date }) => <AreaTask key={task.id} task={task} date={date} late={false} color={c} now={now} day={day} />)}
+            {showDone && <button type="button" className="area-done-toggle" onClick={() => nav.push({ name: 'history' })}>Tot istoricul →</button>}
           </>
         )}
       </div>

@@ -15,6 +15,8 @@ export interface Subtask {
   time?: string | null;
   notes?: string;
   priority?: Priority;
+  /** când a fost bifat (pentru istoric) */
+  doneAt?: number | null;
 }
 
 export interface Task {

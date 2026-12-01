@@ -73,6 +73,7 @@ export function ProjectEditor({ initial, isNew }: { initial: Project; isNew: boo
   const goal = goals.find((g) => g.id === p.goalId);
   const save = () => {
     actions.saveProject({ ...p, name: p.name.trim() });
+    if (p.goalId && p.goalId !== initial.goalId) actions.linkGoalProject(p.goalId, p.id);
     nav.close();
     nav.toast(isNew ? 'Proiect creat' : 'Salvat');
   };
