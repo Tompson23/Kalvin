@@ -112,7 +112,7 @@ export function Stats() {
         />
         <Kpi icon={<Percent size={16} />} color="#8b7bff" value={`${rate}%`} label="Rată de finalizare" extra={<span className="tiny faint">{plannedDone}/{planned}</span>} />
         <Kpi icon={<Flame size={16} />} color="#f97316" value={streak} label="Zile la rând productive" />
-        <Kpi icon={<Clock size={16} />} color="#60a5fa" value={`${(focus / 60).toFixed(focus >= 600 ? 0 : 1)}h`} label="Timp focus (taskuri cu oră)" />
+        <Kpi icon={<Clock size={16} />} color="#60a5fa" value={`${(focus / 60).toFixed(focus >= 600 ? 0 : 1)}h`} label="Timp de focus" />
       </div>
 
       <div className="stats-body">

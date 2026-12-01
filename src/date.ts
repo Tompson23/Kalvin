@@ -136,3 +136,10 @@ export function greeting(): string {
   if (h < 18) return 'Bună ziua';
   return 'Bună seara';
 }
+
+/** Plural românesc: 1 task, 2 taskuri, 20 de taskuri */
+export function plural(n: number, one: string, many: string) {
+  if (n === 1) return `1 ${one}`;
+  const r = n % 100;
+  return n >= 20 && (r === 0 || r >= 20) ? `${n} de ${many}` : `${n} ${many}`;
+}

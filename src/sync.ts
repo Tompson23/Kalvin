@@ -149,6 +149,11 @@ async function startSync(user: User) {
   }
   if (currentUid !== user.uid) return;
 
+  // Orice modificare locală → cloud (activ înainte de primul upload, ca nimic să nu se piardă)
+  unsubStore = subscribe(({ remote }) => {
+    if (!remote) queueFlush();
+  });
+
   if (cloudEmpty) {
     const guest = readGuestState();
     const local = getState();
@@ -160,8 +165,8 @@ async function startSync(user: User) {
     // pornim de la o stare „goală” sincronizată, ca diff-ul să urce tot
     lastSynced = { ...base, tasks: [], projects: [], goals: [], habits: [], categories: [], settings: { ...base.settings, name: '\u0000' } };
     setRemoteState(() => base);
-    await flush();
-    if (seed === guest) clearGuestState();
+    void flush();
+    if (seed && seed === guest) clearGuestState();
   } else {
     lastSynced = getState();
   }
@@ -203,10 +208,6 @@ async function startSync(user: User) {
     })
   );
 
-  // Orice modificare locală → cloud
-  unsubStore = subscribe(({ remote }) => {
-    if (!remote) queueFlush();
-  });
 }
 
 /** Păstrează referințele obiectelor neschimbate (re-render minim, diff corect) */

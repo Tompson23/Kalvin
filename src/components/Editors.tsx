@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react';
-import { Briefcase, Check, Download, LogOut, Minus, Plus, RotateCcw, Trash2, Upload, User, X } from 'lucide-react';
+import { Archive, Ban, Briefcase, CalendarClock, Check, Download, LogOut, Minus, Plus, Repeat2, RotateCcw, Target, Trash2, Upload, User, X } from 'lucide-react';
 import { ThemeId } from '../types';
 import { useSession } from '../sync';
 import { authApi, cloudEnabled } from '../firebase';
 import { Avatar, SyncBadge } from './Avatar';
 import { Area, Goal, Habit, Project } from '../types';
 import { actions, COLORS, getState, uid, useStore } from '../store';
-import { WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT, todayKey } from '../date';
+import { WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT, addMonths, fmtShort, todayKey } from '../date';
 import { nav } from '../ui';
-import { Segmented, Sheet, Swatches } from './ui';
+import { Badge, Segmented, Sheet, shade } from './ui';
+import { MiniCalendar, OptionList, PropGroup, PropRow, QuickGrid, SubPage } from './forms';
 import { ICONS, Icon } from './Icon';
 
 function AreaSeg({ value, onChange }: { value: Area; onChange: (a: Area) => void }) {
@@ -17,19 +18,19 @@ function AreaSeg({ value, onChange }: { value: Area; onChange: (a: Area) => void
       value={value}
       onChange={onChange}
       options={[
-        { value: 'work', label: <span className="row" style={{ justifyContent: 'center', gap: 6 }}><Briefcase size={15} /> Work</span> },
-        { value: 'personal', label: <span className="row" style={{ justifyContent: 'center', gap: 6 }}><User size={15} /> Personal</span> },
+        { value: 'work', label: <span className="row" style={{ justifyContent: 'center', gap: 6 }}><Briefcase size={14} /> Work</span> },
+        { value: 'personal', label: <span className="row" style={{ justifyContent: 'center', gap: 6 }}><User size={14} /> Personal</span> },
       ]}
     />
   );
 }
 
-function IconPicker({ value, onChange, subset }: { value: string; onChange: (i: string) => void; subset?: string[] }) {
+function IconPicker({ value, onChange, subset, color }: { value: string; onChange: (i: string) => void; subset?: string[]; color?: string }) {
   const names = subset || Object.keys(ICONS);
   return (
     <div className="icons">
       {names.map((n) => (
-        <button key={n} className={n === value ? 'on' : ''} onClick={() => onChange(n)}>
+        <button key={n} type="button" className={n === value ? 'on' : ''} style={n === value && color ? { background: color, borderColor: color, color: '#fff' } : undefined} onClick={() => onChange(n)}>
           <Icon name={n} size={19} />
         </button>
       ))}
@@ -37,62 +38,94 @@ function IconPicker({ value, onChange, subset }: { value: string; onChange: (i: 
   );
 }
 
+/** Card de previzualizare: badge (icon + culoare) + nume editabil + culori rapide */
+function EntityHead({
+  color, icon, name, placeholder, autoFocus, onName, onColor, onIconClick,
+}: {
+  color: string; icon: string; name: string; placeholder: string; autoFocus?: boolean;
+  onName: (v: string) => void; onColor: (c: string) => void; onIconClick: () => void;
+}) {
+  return (
+    <>
+      <div className="entity-preview" style={{ ['--hc' as string]: color }}>
+        <button type="button" onClick={onIconClick} aria-label="Schimbă iconul">
+          <Badge color={color} size={52}><Icon name={icon} size={24} /></Badge>
+        </button>
+        <input placeholder={placeholder} value={name} autoFocus={autoFocus} onChange={(e) => onName(e.target.value)} />
+      </div>
+      <div className="swatch-row" style={{ marginTop: 12 }}>
+        {COLORS.map((c) => (
+          <button key={c} type="button" className={`swatch ${c === color ? 'on' : ''}`} style={{ background: `radial-gradient(circle at 30% 30%, ${shade(c, 35)}, ${c})` }} onClick={() => onColor(c)} />
+        ))}
+      </div>
+    </>
+  );
+}
+
 /* ───────── Project ───────── */
 export function ProjectEditor({ initial, isNew }: { initial: Project; isNew: boolean }) {
   const [p, setP] = useState(initial);
+  const [page, setPage] = useState<null | 'icon' | 'goal'>(null);
   const goals = useStore((s) => s.goals.filter((g) => !g.archived && g.area === p.area));
   const up = (x: Partial<Project>) => setP((o) => ({ ...o, ...x }));
+  const goal = goals.find((g) => g.id === p.goalId);
+  const save = () => {
+    actions.saveProject({ ...p, name: p.name.trim() });
+    nav.close();
+    nav.toast(isNew ? 'Proiect creat' : 'Salvat');
+  };
+  const sheetProps = { title: isNew ? 'Proiect nou' : 'Proiect', onClose: nav.close, doneLabel: isNew ? 'Creează' : 'Salvează', doneDisabled: !p.name.trim(), onDone: save };
+
+  if (page === 'icon')
+    return <Sheet {...sheetProps}><SubPage title="Icon" onBack={() => setPage(null)}><IconPicker value={p.icon} color={p.color} onChange={(icon) => { up({ icon }); setPage(null); }} /></SubPage></Sheet>;
+  if (page === 'goal')
+    return (
+      <Sheet {...sheetProps}>
+        <SubPage title="Obiectiv" onBack={() => setPage(null)}>
+          <OptionList<string | null>
+            value={p.goalId}
+            onSelect={(goalId) => { up({ goalId }); setPage(null); }}
+            options={[{ value: null, label: 'Niciunul', icon: <Ban size={18} />, color: 'var(--text-3)' }, ...goals.map((g) => ({ value: g.id as string | null, label: g.title, icon: <Icon name={g.icon} size={18} />, color: g.color }))]}
+          />
+        </SubPage>
+      </Sheet>
+    );
+
   return (
-    <Sheet
-      title={isNew ? 'Proiect nou' : 'Editează proiect'}
-      onClose={nav.close}
-      doneLabel={isNew ? 'Creează' : 'Salvează'}
-      doneDisabled={!p.name.trim()}
-      onDone={() => {
-        actions.saveProject({ ...p, name: p.name.trim() });
-        nav.close();
-        nav.toast(isNew ? 'Proiect creat' : 'Salvat');
-      }}
-    >
-      <input className="title-input" placeholder="Nume proiect" value={p.name} autoFocus={isNew} onChange={(e) => up({ name: e.target.value })} />
-      <div className="field"><AreaSeg value={p.area} onChange={(area) => up({ area, goalId: null })} /></div>
-      <div className="field">
-        <label>Descriere</label>
-        <textarea className="textarea" style={{ minHeight: 64 }} placeholder="Despre ce e proiectul?" value={p.description} onChange={(e) => up({ description: e.target.value })} />
-      </div>
-      <div className="field">
-        <label>Contribuie la obiectivul</label>
-        <div className="chips">
-          <button className={`chip ${!p.goalId ? 'on' : ''}`} onClick={() => up({ goalId: null })}>Niciunul</button>
-          {goals.map((g) => (
-            <button key={g.id} className={`chip ${p.goalId === g.id ? 'on' : ''}`} onClick={() => up({ goalId: g.id })}>
-              <Icon name={g.icon} size={14} color={p.goalId === g.id ? 'currentColor' : g.color} /> {g.title}
+    <Sheet {...sheetProps}>
+      <EntityHead color={p.color} icon={p.icon} name={p.name} placeholder="Nume proiect" autoFocus={isNew} onName={(name) => up({ name })} onColor={(color) => up({ color })} onIconClick={() => setPage('icon')} />
+      <div style={{ marginTop: 16 }}><AreaSeg value={p.area} onChange={(area) => up({ area, goalId: null })} /></div>
+      <PropGroup title="Detalii">
+        <PropRow icon={<Icon name={p.icon} size={16} />} color={p.color} label="Icon" value="Schimbă" muted onClick={() => setPage('icon')} />
+        <PropRow icon={goal ? <Icon name={goal.icon} size={16} /> : <Target size={16} />} color={goal ? goal.color : 'linear-gradient(135deg,#34d399,#059669)'} label="Obiectiv" value={goal?.title || 'Niciunul'} muted={!goal} onClick={() => setPage('goal')} />
+      </PropGroup>
+      <PropGroup title="Descriere">
+        <textarea className="textarea bare-area" placeholder="Despre ce e proiectul?" value={p.description} onChange={(e) => up({ description: e.target.value })} />
+      </PropGroup>
+      <div className="editor-actions">
+        <button type="button" className="btn primary block" disabled={!p.name.trim()} onClick={save}>{isNew ? 'Creează proiectul' : 'Salvează'}</button>
+        {!isNew && (
+          <>
+            <button type="button" className="btn block" onClick={() => { actions.saveProject({ ...p, archived: !p.archived }); nav.close(); nav.toast(p.archived ? 'Proiect restaurat' : 'Proiect arhivat'); }}>
+              <Archive size={16} /> {p.archived ? 'Restaurează proiectul' : 'Arhivează proiectul'}
             </button>
-          ))}
-        </div>
+            <button
+              type="button"
+              className="btn danger block"
+              onClick={() => {
+                if (!confirm('Ștergi proiectul?')) return;
+                const withTasks = confirm('Ștergi și taskurile proiectului? (Anulează = le păstrezi fără proiect)');
+                actions.deleteProject(p.id, withTasks);
+                nav.close();
+                nav.pop();
+                nav.toast('Proiect șters');
+              }}
+            >
+              <Trash2 size={17} /> Șterge proiectul
+            </button>
+          </>
+        )}
       </div>
-      <div className="field"><label>Culoare</label><Swatches colors={COLORS} value={p.color} onChange={(color) => up({ color })} /></div>
-      <div className="field"><label>Icon</label><IconPicker value={p.icon} onChange={(icon) => up({ icon })} /></div>
-      {!isNew && (
-        <div className="col" style={{ gap: 10, marginTop: 10 }}>
-          <button className="btn block" onClick={() => { actions.saveProject({ ...p, archived: !p.archived }); nav.close(); nav.toast(p.archived ? 'Proiect restaurat' : 'Proiect arhivat'); }}>
-            {p.archived ? 'Restaurează proiectul' : 'Arhivează proiectul'}
-          </button>
-          <button
-            className="btn danger block"
-            onClick={() => {
-              if (!confirm('Ștergi proiectul?')) return;
-              const withTasks = confirm('Ștergi și taskurile proiectului? (Anulează = le păstrezi fără proiect)');
-              actions.deleteProject(p.id, withTasks);
-              nav.close();
-              nav.pop();
-              nav.toast('Proiect șters');
-            }}
-          >
-            <Trash2 size={17} /> Șterge proiect
-          </button>
-        </div>
-      )}
     </Sheet>
   );
 }
@@ -100,53 +133,72 @@ export function ProjectEditor({ initial, isNew }: { initial: Project; isNew: boo
 /* ───────── Goal ───────── */
 export function GoalEditor({ initial, isNew }: { initial: Goal; isNew: boolean }) {
   const [g, setG] = useState(initial);
+  const [page, setPage] = useState<null | 'icon' | 'deadline'>(null);
   const up = (x: Partial<Goal>) => setG((o) => ({ ...o, ...x }));
+  const save = () => {
+    actions.saveGoal({ ...g, title: g.title.trim() });
+    nav.close();
+    nav.toast(isNew ? 'Obiectiv creat — adaugă acțiuni!' : 'Salvat');
+  };
+  const sheetProps = { title: isNew ? 'Obiectiv nou' : 'Obiectiv', onClose: nav.close, doneLabel: isNew ? 'Creează' : 'Salvează', doneDisabled: !g.title.trim(), onDone: save };
+  const today = todayKey();
+
+  if (page === 'icon')
+    return <Sheet {...sheetProps}><SubPage title="Icon" onBack={() => setPage(null)}><IconPicker value={g.icon} color={g.color} onChange={(icon) => { up({ icon }); setPage(null); }} /></SubPage></Sheet>;
+  if (page === 'deadline')
+    return (
+      <Sheet {...sheetProps}>
+        <SubPage title="Termen limită" onBack={() => setPage(null)}>
+          <QuickGrid
+            value={g.deadline}
+            onSelect={(deadline) => { up({ deadline }); setPage(null); }}
+            items={[
+              { value: addMonths(today, 1), label: '1 lună', sub: fmtShort(addMonths(today, 1)), icon: <CalendarClock size={20} /> },
+              { value: addMonths(today, 3), label: '3 luni', sub: fmtShort(addMonths(today, 3)), icon: <CalendarClock size={20} /> },
+              { value: addMonths(today, 6), label: '6 luni', sub: fmtShort(addMonths(today, 6)), icon: <CalendarClock size={20} /> },
+              { value: `${new Date().getFullYear()}-12-31`, label: 'Final de an', sub: '31 dec', icon: <CalendarClock size={20} /> },
+              { value: null, label: 'Fără termen', icon: <Ban size={20} /> },
+            ]}
+          />
+          <MiniCalendar value={g.deadline} onChange={(deadline) => { up({ deadline }); setPage(null); }} />
+        </SubPage>
+      </Sheet>
+    );
+
   return (
-    <Sheet
-      title={isNew ? 'Obiectiv nou' : 'Editează obiectiv'}
-      onClose={nav.close}
-      doneLabel={isNew ? 'Creează' : 'Salvează'}
-      doneDisabled={!g.title.trim()}
-      onDone={() => {
-        actions.saveGoal({ ...g, title: g.title.trim() });
-        nav.close();
-        nav.toast(isNew ? 'Obiectiv creat — adaugă acțiuni!' : 'Salvat');
-      }}
-    >
-      <input className="title-input" placeholder="Ce vrei să atingi?" value={g.title} autoFocus={isNew} onChange={(e) => up({ title: e.target.value })} />
-      <div className="field"><AreaSeg value={g.area} onChange={(area) => up({ area })} /></div>
-      <div className="field">
-        <label>De ce contează</label>
-        <textarea className="textarea" style={{ minHeight: 64 }} placeholder="Motivația ta…" value={g.why} onChange={(e) => up({ why: e.target.value })} />
+    <Sheet {...sheetProps}>
+      <EntityHead color={g.color} icon={g.icon} name={g.title} placeholder="Ce vrei să atingi?" autoFocus={isNew} onName={(title) => up({ title })} onColor={(color) => up({ color })} onIconClick={() => setPage('icon')} />
+      <div style={{ marginTop: 16 }}><AreaSeg value={g.area} onChange={(area) => up({ area })} /></div>
+      <PropGroup title="Detalii">
+        <PropRow icon={<CalendarClock size={16} />} color="linear-gradient(135deg,#fb7185,#e11d48)" label="Termen limită" value={g.deadline ? fmtShort(g.deadline) : 'Fără termen'} muted={!g.deadline} onClick={() => setPage('deadline')} />
+        <PropRow icon={<Icon name={g.icon} size={16} />} color={g.color} label="Icon" value="Schimbă" muted onClick={() => setPage('icon')} />
+      </PropGroup>
+      <PropGroup title="De ce contează">
+        <textarea className="textarea bare-area" placeholder="Motivația ta — o vei vedea pe pagina obiectivului." value={g.why} onChange={(e) => up({ why: e.target.value })} />
+      </PropGroup>
+      <div className="editor-actions">
+        <button type="button" className="btn primary block" disabled={!g.title.trim()} onClick={save}>{isNew ? 'Creează obiectivul' : 'Salvează'}</button>
+        {!isNew && (
+          <>
+            <button type="button" className="btn block" onClick={() => { actions.saveGoal({ ...g, archived: !g.archived }); nav.close(); nav.toast(g.archived ? 'Obiectiv restaurat' : 'Obiectiv arhivat'); }}>
+              <Archive size={16} /> {g.archived ? 'Restaurează' : 'Arhivează (atins / pe pauză)'}
+            </button>
+            <button
+              type="button"
+              className="btn danger block"
+              onClick={() => {
+                if (!confirm('Ștergi obiectivul? Taskurile rămân, dar fără obiectiv.')) return;
+                actions.deleteGoal(g.id);
+                nav.close();
+                nav.pop();
+                nav.toast('Obiectiv șters');
+              }}
+            >
+              <Trash2 size={17} /> Șterge obiectivul
+            </button>
+          </>
+        )}
       </div>
-      <div className="field">
-        <label>Termen limită</label>
-        <div className="row">
-          <input type="date" className="input" value={g.deadline || ''} min={todayKey()} onChange={(e) => up({ deadline: e.target.value || null })} />
-          {g.deadline && <button className="icon-btn" onClick={() => up({ deadline: null })}><X size={16} /></button>}
-        </div>
-      </div>
-      <div className="field"><label>Culoare</label><Swatches colors={COLORS} value={g.color} onChange={(color) => up({ color })} /></div>
-      <div className="field"><label>Icon</label><IconPicker value={g.icon} onChange={(icon) => up({ icon })} /></div>
-      {!isNew && (
-        <div className="col" style={{ gap: 10, marginTop: 10 }}>
-          <button className="btn block" onClick={() => { actions.saveGoal({ ...g, archived: !g.archived }); nav.close(); nav.toast(g.archived ? 'Obiectiv restaurat' : 'Obiectiv arhivat'); }}>
-            {g.archived ? 'Restaurează' : 'Arhivează (atins / pus pe pauză)'}
-          </button>
-          <button
-            className="btn danger block"
-            onClick={() => {
-              if (!confirm('Ștergi obiectivul? Taskurile rămân, dar fără obiectiv.')) return;
-              actions.deleteGoal(g.id);
-              nav.close();
-              nav.pop();
-              nav.toast('Obiectiv șters');
-            }}
-          >
-            <Trash2 size={17} /> Șterge obiectiv
-          </button>
-        </div>
-      )}
     </Sheet>
   );
 }
@@ -156,57 +208,77 @@ const HABIT_ICONS = ['droplet', 'moon', 'footprints', 'pill', 'leaf', 'dumbbell'
 
 export function HabitEditor({ initial, isNew }: { initial: Habit; isNew: boolean }) {
   const [h, setH] = useState(initial);
+  const [page, setPage] = useState<null | 'icon'>(null);
   const up = (x: Partial<Habit>) => setH((o) => ({ ...o, ...x }));
+  const save = () => {
+    actions.saveHabit({ ...h, name: h.name.trim() });
+    nav.close();
+    nav.toast(isNew ? 'Obicei creat' : 'Salvat');
+  };
+  const sheetProps = { title: isNew ? 'Obicei nou' : 'Obicei', onClose: nav.close, doneLabel: isNew ? 'Creează' : 'Salvează', doneDisabled: !h.name.trim() || !h.days.length, onDone: save };
+  if (page === 'icon')
+    return <Sheet {...sheetProps}><SubPage title="Icon" onBack={() => setPage(null)}><IconPicker value={h.icon} color={h.color} subset={HABIT_ICONS} onChange={(icon) => { up({ icon }); setPage(null); }} /></SubPage></Sheet>;
+  const everyDay = h.days.length === 7;
   return (
-    <Sheet
-      title={isNew ? 'Obicei nou' : 'Editează obicei'}
-      onClose={nav.close}
-      doneLabel={isNew ? 'Creează' : 'Salvează'}
-      doneDisabled={!h.name.trim() || !h.days.length}
-      onDone={() => {
-        actions.saveHabit({ ...h, name: h.name.trim() });
-        nav.close();
-        nav.toast(isNew ? 'Obicei creat' : 'Salvat');
-      }}
-    >
-      <input className="title-input" placeholder="Ex: Apă, Meditație, 10k pași" value={h.name} autoFocus={isNew} onChange={(e) => up({ name: e.target.value })} />
-      <div className="field"><AreaSeg value={h.area} onChange={(area) => up({ area })} /></div>
-      <div className="field">
-        <label>De câte ori pe zi</label>
-        <div className="row glass" style={{ padding: 8, borderRadius: 18, justifyContent: 'space-between' }}>
-          <button className="icon-btn" onClick={() => up({ perDay: Math.max(1, h.perDay - 1) })}><Minus size={18} /></button>
-          <span className="mid-num">{h.perDay}×</span>
-          <button className="icon-btn" onClick={() => up({ perDay: Math.min(20, h.perDay + 1) })}><Plus size={18} /></button>
+    <Sheet {...sheetProps}>
+      <EntityHead color={h.color} icon={h.icon} name={h.name} placeholder="Ex: Apă, Meditație, 10k pași" autoFocus={isNew} onName={(name) => up({ name })} onColor={(color) => up({ color })} onIconClick={() => setPage('icon')} />
+      {isNew && !h.name && (
+        <div className="chips" style={{ marginTop: 12 }}>
+          {[['Apă 2L', 'droplet', 4, '#06b6d4'], ['Gym', 'dumbbell', 1, '#f97316'], ['Meditație', 'moon', 1, '#8b5cf6'], ['10k pași', 'footprints', 1, '#10b981'], ['Citit', 'book', 1, '#3b82f6'], ['Vitamine', 'pill', 1, '#f59e0b']].map(([n, i, c, col]) => (
+            <button key={n as string} type="button" className="chip" onClick={() => up({ name: n as string, icon: i as string, perDay: c as number, color: col as string })}>
+              <Icon name={i as string} size={14} color={col as string} /> {n}
+            </button>
+          ))}
         </div>
-      </div>
-      <div className="field">
-        <label>Zile active</label>
-        <div className="row" style={{ gap: 6 }}>
-          {WEEKDAYS_MON_FIRST.map((d) => {
-            const on = h.days.includes(d);
-            return (
-              <button key={d} className={`chip ${on ? 'on' : ''}`} style={{ flex: 1, justifyContent: 'center', padding: '9px 0' }} onClick={() => up({ days: on ? h.days.filter((x) => x !== d) : [...h.days, d] })}>
-                {WEEKDAYS_SHORT[d]}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="field"><label>Culoare</label><Swatches colors={COLORS} value={h.color} onChange={(color) => up({ color })} /></div>
-      <div className="field"><label>Icon</label><IconPicker value={h.icon} onChange={(icon) => up({ icon })} subset={HABIT_ICONS} /></div>
-      {!isNew && (
-        <button
-          className="btn danger block"
-          onClick={() => {
-            if (!confirm('Ștergi obiceiul și istoricul lui?')) return;
-            actions.deleteHabit(h.id);
-            nav.close();
-            nav.toast('Obicei șters');
-          }}
-        >
-          <Trash2 size={17} /> Șterge obicei
-        </button>
       )}
+      <div style={{ marginTop: 16 }}><AreaSeg value={h.area} onChange={(area) => up({ area })} /></div>
+      <PropGroup title="Frecvență">
+        <div className="prop-row" style={{ cursor: 'default' }}>
+          <span className="prop-ico" style={{ background: 'linear-gradient(135deg,#60a5fa,#2563eb)' }}><Repeat2 size={16} /></span>
+          <span className="prop-label">Pe zi</span>
+          <span className="grow" />
+          <div className="stepper">
+            <button type="button" onClick={() => up({ perDay: Math.max(1, h.perDay - 1) })} aria-label="Mai puțin"><Minus size={16} /></button>
+            <b>{h.perDay}×</b>
+            <button type="button" onClick={() => up({ perDay: Math.min(20, h.perDay + 1) })} aria-label="Mai mult"><Plus size={16} /></button>
+          </div>
+        </div>
+        <div className="prop-row" style={{ flexDirection: 'column', alignItems: 'stretch', cursor: 'default' }}>
+          <div className="row between">
+            <span className="prop-label">Zile active</span>
+            <button type="button" className="small" style={{ color: 'var(--accent)' }} onClick={() => up({ days: everyDay ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6] })}>
+              {everyDay ? 'Doar L–V' : 'Zilnic'}
+            </button>
+          </div>
+          <div className="wd-pick" style={{ marginTop: 6 }}>
+            {WEEKDAYS_MON_FIRST.map((d) => {
+              const on = h.days.includes(d);
+              return (
+                <button key={d} type="button" className={on ? 'on' : ''} onClick={() => up({ days: on ? h.days.filter((x) => x !== d) : [...h.days, d] })}>
+                  {WEEKDAYS_SHORT[d]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </PropGroup>
+      <div className="editor-actions">
+        <button type="button" className="btn primary block" disabled={!h.name.trim() || !h.days.length} onClick={save}>{isNew ? 'Creează obiceiul' : 'Salvează'}</button>
+        {!isNew && (
+          <button
+            type="button"
+            className="btn danger block"
+            onClick={() => {
+              if (!confirm('Ștergi obiceiul și istoricul lui?')) return;
+              actions.deleteHabit(h.id);
+              nav.close();
+              nav.toast('Obicei șters');
+            }}
+          >
+            <Trash2 size={17} /> Șterge obiceiul
+          </button>
+        )}
+      </div>
     </Sheet>
   );
 }

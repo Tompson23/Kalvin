@@ -3,7 +3,7 @@ import { Archive, CalendarClock, ChevronLeft, MoreHorizontal, Plus, Target } fro
 import { AreaFilter, Goal } from '../types';
 import { actions, AREA_LABEL, newGoal, newTask, useStore } from '../store';
 import { daysLeft, goalProgress, goalTasks, isDoneOn, matchesArea, projectProgress } from '../logic';
-import { fmtShort, todayKey } from '../date';
+import { fmtShort, plural, todayKey } from '../date';
 import { nav } from '../ui';
 import { Badge, Empty, PBar, Ring, alpha, shade } from '../components/ui';
 import { TaskRow } from '../components/TaskRow';
@@ -23,7 +23,7 @@ export function Goals() {
     <div className="screen">
       <div className="header">
         <div>
-          <div className="eyebrow">{active.length} active · progres mediu {avg}%</div>
+          <div className="eyebrow">{plural(active.length, 'obiectiv activ', 'obiective active')} · progres mediu {avg}%</div>
           <h1>Obiective</h1>
         </div>
         <div className="header-actions">
@@ -86,12 +86,12 @@ function GoalCard({ g }: { g: Goal }) {
             <span className="tag" style={{ color: g.color }}><Icon name={g.icon} size={11} /> {AREA_LABEL[g.area]}</span>
             {dl !== null && (
               <span className="tag" style={{ color: dl < 0 ? 'var(--bad)' : dl < 8 ? 'var(--warn)' : undefined }}>
-                <CalendarClock size={11} /> {dl < 0 ? `depășit ${-dl}z` : dl === 0 ? 'azi' : `${dl} zile`}
+                <CalendarClock size={11} /> {dl < 0 ? `depășit ${-dl}z` : dl === 0 ? 'azi' : dl === 1 ? '1 zi' : `${dl} zile`}
               </span>
             )}
           </div>
           <div style={{ fontWeight: 650, fontSize: 18, marginTop: 8, letterSpacing: '-0.01em' }}>{g.title}</div>
-          <div className="small muted" style={{ marginTop: 3 }}>{prog.done} din {prog.total} acțiuni bifate</div>
+          <div className="small muted" style={{ marginTop: 3 }}>{prog.done} din {prog.total === 1 ? '1 acțiune bifată' : `${prog.total} acțiuni bifate`}</div>
           {nextAction && (
             <div className="small" style={{ marginTop: 10, color: 'var(--text-2)' }}>
               <span className="faint">Următorul pas → </span>{nextAction.title}
@@ -146,10 +146,10 @@ export function GoalDetail({ id }: { id: string }) {
           <div className="row" style={{ gap: 8, marginTop: 14 }}>
             {g.deadline && (
               <span className="tag" style={{ background: 'rgba(0,0,0,.25)', color: '#fff' }}>
-                <CalendarClock size={11} /> {fmtShort(g.deadline)} · {dl! < 0 ? `depășit` : `${dl} zile rămase`}
+                <CalendarClock size={11} /> {fmtShort(g.deadline)} · {dl! < 0 ? `depășit` : dl === 1 ? '1 zi rămasă' : `${dl} zile rămase`}
               </span>
             )}
-            <span className="tag" style={{ background: 'rgba(0,0,0,.25)', color: '#fff' }}>{open.length} acțiuni deschise</span>
+            <span className="tag" style={{ background: 'rgba(0,0,0,.25)', color: '#fff' }}>{open.length === 1 ? '1 acțiune deschisă' : `${open.length} acțiuni deschise`}</span>
           </div>
         </div>
       </div>

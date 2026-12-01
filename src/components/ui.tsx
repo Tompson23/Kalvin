@@ -96,21 +96,27 @@ export function Segmented<T extends string>({ value, options, onChange, style }:
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState({ left: 4, width: 0 });
+  const [ready, setReady] = useState(false);
   useLayoutEffect(() => {
-    const el = ref.current?.querySelector<HTMLButtonElement>('button.on');
-    if (el) setThumb({ left: el.offsetLeft, width: el.offsetWidth });
-  }, [value, options.length]);
-  useEffect(() => {
-    const onR = () => {
+    const measure = () => {
       const el = ref.current?.querySelector<HTMLButtonElement>('button.on');
-      if (el) setThumb({ left: el.offsetLeft, width: el.offsetWidth });
+      if (el && el.offsetWidth) setThumb({ left: el.offsetLeft, width: el.offsetWidth });
     };
-    window.addEventListener('resize', onR);
-    return () => window.removeEventListener('resize', onR);
-  }, []);
+    measure();
+    const raf = requestAnimationFrame(() => setReady(true));
+    // re-măsurăm când containerul își schimbă dimensiunea (sheet animat, rotire ecran, fonturi încărcate)
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (ro && ref.current) ro.observe(ref.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [value, options.length]);
   return (
     <div className="seg" ref={ref} style={style}>
-      <div className="thumb" style={{ left: thumb.left, width: thumb.width }} />
+      <div className="thumb" style={{ left: thumb.left, width: thumb.width, transition: ready ? undefined : 'none', opacity: thumb.width ? 1 : 0 }} />
       {options.map((o) => (
         <button key={o.value} className={o.value === value ? 'on' : ''} onClick={() => { haptic(); onChange(o.value); }}>
           {o.label}

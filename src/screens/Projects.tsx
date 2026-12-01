@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Archive, ArrowLeft, ArrowRight, ChevronLeft, FolderPlus, Inbox, KanbanSquare, List, MoreHorizontal, Plus } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, FolderPlus, Inbox, KanbanSquare, List, MoreHorizontal, Plus } from 'lucide-react';
 import { AreaFilter, Project, Status, Task } from '../types';
 import { actions, AREA_LABEL, newProject, newTask, useStore } from '../store';
 import { isDoneOn, matchesArea, projectProgress } from '../logic';
-import { todayKey } from '../date';
+import { plural, todayKey } from '../date';
 import { nav } from '../ui';
 import { Badge, Empty, PBar, Segmented, alpha } from '../components/ui';
 import { TaskRow } from '../components/TaskRow';
@@ -30,7 +30,7 @@ export function Projects() {
     <div className="screen">
       <div className="header">
         <div>
-          <div className="eyebrow">{s.projects.filter((p) => !p.archived).length} proiecte active</div>
+          <div className="eyebrow">{plural(s.projects.filter((p) => !p.archived).length, 'proiect activ', 'proiecte active')}</div>
           <h1>Proiecte</h1>
         </div>
         <div className="header-actions">
@@ -235,7 +235,7 @@ export function InlineAdd({ onAdd, placeholder }: { onAdd: (title: string) => vo
   const [v, setV] = useState('');
   return (
     <form
-      className="inline-add"
+      className="quick-add"
       onSubmit={(e) => {
         e.preventDefault();
         if (!v.trim()) return;
@@ -245,7 +245,9 @@ export function InlineAdd({ onAdd, placeholder }: { onAdd: (title: string) => vo
     >
       <Plus size={18} color="var(--text-3)" />
       <input value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} enterKeyHint="done" />
-      {v && <button type="submit" className="chip on" style={{ padding: '5px 12px' }}>Adaugă</button>}
+      <button type="submit" className="qa-btn" disabled={!v.trim()} aria-label="Adaugă">
+        <ArrowUp size={18} strokeWidth={2.4} />
+      </button>
     </form>
   );
 }

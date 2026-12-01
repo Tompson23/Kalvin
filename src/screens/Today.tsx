@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, CalendarClock, ListTodo, Plus, Settings2, Sun, Sunrise } from 'lucide-react';
-import { AreaFilter } from '../types';
-import { actions, AREA_COLOR, newHabit, useStore } from '../store';
+import { AlertCircle, ArrowUp, CalendarClock, ListTodo, Plus, Settings2, SlidersHorizontal, Sun, Sunrise } from 'lucide-react';
+import { Area, AreaFilter } from '../types';
+import { actions, AREA_COLOR, newHabit, newTask, useStore } from '../store';
 import { habitActiveOn, habitCount, habitStreak, occurrencesOn, overdue } from '../logic';
 import { fmtLong, greeting, todayKey } from '../date';
 import { haptic, nav } from '../ui';
@@ -94,7 +94,7 @@ export function Today() {
               <small>%</small>
             </div>
             <div className="small" style={{ color: 'rgba(255,255,255,0.7)', marginTop: 6 }}>
-              {total === 0 ? 'Nimic planificat — zi liberă ✦' : allDone ? 'Totul bifat. Bravo! 🎉' : `${done} din ${total} taskuri gata`}
+              {total === 0 ? 'Nimic planificat — zi liberă ✦' : allDone ? 'Totul bifat. Bravo! 🎉' : `${done} din ${total === 1 ? '1 task gata' : `${total} taskuri gata`}`}
             </div>
           </div>
           <Ring value={pctDay} size={92} stroke={9} gradient={['#ffffff', '#c9b8ff']} track="rgba(255,255,255,0.15)">
@@ -192,6 +192,7 @@ export function Today() {
         />
       </div>
       <AreaChips value={filter} onChange={setFilter} />
+      <QuickAdd date={today} area={filter === 'work' ? 'work' : 'personal'} />
 
       {late.length > 0 && (
         <>
@@ -235,5 +236,43 @@ export function Today() {
       </div>
       </div>
     </div>
+  );
+}
+
+/** Adăugare rapidă: scrii și apeși Enter — taskul apare azi. ⚙ deschide editorul complet. */
+export function QuickAdd({ date, area, projectId = null, goalId = null, placeholder }: { date: string | null; area: Area; projectId?: string | null; goalId?: string | null; placeholder?: string }) {
+  const [v, setV] = useState('');
+  const submit = () => {
+    if (!v.trim()) return;
+    haptic(10);
+    actions.saveTask(newTask({ title: v.trim(), date, area, projectId, goalId }));
+    setV('');
+    nav.toast('Task adăugat ✓');
+  };
+  return (
+    <form
+      className="quick-add"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <Plus size={18} color="var(--text-3)" />
+      <input value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder || 'Adaugă rapid un task…'} enterKeyHint="done" />
+      <button
+        type="button"
+        className="qa-more"
+        aria-label="Detalii"
+        onClick={() => {
+          nav.open({ kind: 'task', isNew: true, task: newTask({ title: v.trim(), date, area, projectId, goalId }) });
+          setV('');
+        }}
+      >
+        <SlidersHorizontal size={18} />
+      </button>
+      <button type="submit" className="qa-btn" disabled={!v.trim()} aria-label="Adaugă">
+        <ArrowUp size={18} strokeWidth={2.4} />
+      </button>
+    </form>
   );
 }
