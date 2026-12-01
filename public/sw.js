@@ -1,5 +1,5 @@
 // Kalvin service worker — offline-first app shell
-const CACHE = 'kalvin-v3';
+const CACHE = 'kalvin-v4';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest'])).then(() => self.skipWaiting()));
 });
@@ -10,7 +10,10 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  // paginile de login Firebase (/__/auth, /__/firebase) merg mereu direct la rețea, fără cache
+  if (url.pathname.startsWith('/__/')) return;
   // network-first for navigations (always get latest version), cache-first for hashed assets
   if (req.mode === 'navigate') {
     e.respondWith(
