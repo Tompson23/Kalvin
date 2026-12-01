@@ -20,6 +20,8 @@ export interface Task {
   priority: Priority;
   /** YYYY-MM-DD — null = inbox / fără dată */
   date: string | null;
+  /** ultima zi pentru taskuri pe mai multe zile (YYYY-MM-DD) — null = o singură zi */
+  endDate: string | null;
   /** HH:mm — null = oricând în zi */
   time: string | null;
   /** durata în minute */

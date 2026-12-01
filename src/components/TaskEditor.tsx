@@ -7,7 +7,7 @@ import { GoalRole, Impact, Priority, Repeat, Status, Task } from '../types';
 import { actions, AREA_COLOR, getState, uid, useStore } from '../store';
 import { IMPACT_LABEL, actionWeight, fmtClock, fmtSpan, goalStats, trackedMs } from '../logic';
 import { useNow } from './Timer';
-import { addDays, fmtDuration, fmtShort, minToTime, relativeLabel, timeToMin, todayKey, weekday, WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT } from '../date';
+import { addDays, diffDays, fmtDuration, fmtShort, minToTime, relativeLabel, timeToMin, todayKey, weekday, WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT } from '../date';
 import { nav } from '../ui';
 import { Check, Segmented, Sheet } from './ui';
 import { Icon } from './Icon';
@@ -25,7 +25,7 @@ const PRIO_LABEL = ['Fără', 'Scăzută', 'Medie', 'Mare'];
 const STATUS_LABEL: Record<Status, string> = { todo: 'De făcut', doing: 'În lucru', done: 'Gata' };
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
 
-type Page = null | 'date' | 'time' | 'repeat' | 'priority' | 'project' | 'goal' | 'category' | 'status' | 'role' | 'track';
+type Page = null | 'end' | 'date' | 'time' | 'repeat' | 'priority' | 'project' | 'goal' | 'category' | 'status' | 'role' | 'track';
 
 export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }) {
   const [t, setT] = useState<Task>(initial);
@@ -69,6 +69,7 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
     const final = { ...t, title: t.title.trim() };
     if (final.repeat === 'weekly' && !final.repeatDays.length && final.date) final.repeatDays = [weekday(final.date)];
     if (final.repeat !== 'none' && !final.date) final.date = today;
+    if (final.repeat !== 'none' || !final.date || (final.endDate && final.endDate <= final.date)) final.endDate = null;
     if (final.repeat === 'none' && final.status === 'done' && !final.completedAt) final.completedAt = Date.now();
     if (final.status !== 'done') final.completedAt = null;
     // sesiunile de cronometru se iau din starea curentă (pot fi pornite/oprite cât editorul e deschis)
@@ -92,6 +93,12 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
   })();
 
   const dateValue = t.date ? relativeLabel(t.date) : 'Fără dată';
+  const isMulti = t.repeat === 'none' && !!t.date && !!t.endDate && t.endDate > t.date;
+  /** schimbă data de start păstrând durata intervalului */
+  const setDate = (date: string | null) => {
+    const span = isMulti ? diffDays(t.date!, t.endDate!) : 0;
+    up({ date, endDate: date && span ? addDays(date, span) : null });
+  };
   const timeValue = t.time ? `${t.time} – ${minToTime(timeToMin(t.time) + t.duration)}` : 'Oricând';
 
   /* ───────── Sub-pages ───────── */
@@ -102,7 +109,7 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
         <>
           <QuickGrid
             value={t.date}
-            onSelect={(date) => { up({ date }); back(); }}
+            onSelect={(date) => { setDate(date); back(); }}
             items={[
               { value: today, label: 'Azi', sub: fmtShort(today), icon: <Sun size={20} /> },
               { value: addDays(today, 1), label: 'Mâine', sub: fmtShort(addDays(today, 1)), icon: <Sunrise size={20} /> },
@@ -111,7 +118,30 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
               { value: null, label: 'Fără dată', sub: 'Inbox', icon: <Ban size={20} /> },
             ]}
           />
-          <MiniCalendar value={t.date} onChange={(date) => { up({ date }); back(); }} />
+          <MiniCalendar value={t.date} onChange={(date) => { setDate(date); back(); }} />
+        </>
+      );
+    } else if (page === 'end') {
+      const start = t.date || today;
+      const multi = !!t.endDate && t.endDate > start;
+      content = (
+        <>
+          <div className="wiz-note" style={{ marginTop: 0, marginBottom: 14 }}>
+            <CalendarRange size={15} /> Pentru lucruri care durează: taskul apare în fiecare zi din interval, iar termenul e ultima zi.
+          </div>
+          <QuickGrid
+            value={multi ? t.endDate : null}
+            onSelect={(endDate) => { up({ endDate, date: start }); back(); }}
+            items={[
+              { value: null, label: 'O zi', sub: fmtShort(start), icon: <Calendar size={20} /> },
+              { value: addDays(start, 1), label: '2 zile', sub: `până ${fmtShort(addDays(start, 1))}`, icon: <CalendarRange size={20} /> },
+              { value: addDays(start, 2), label: '3 zile', sub: `până ${fmtShort(addDays(start, 2))}`, icon: <CalendarRange size={20} /> },
+              { value: addDays(start, 6), label: 'O săptămână', sub: `până ${fmtShort(addDays(start, 6))}`, icon: <CalendarRange size={20} /> },
+              { value: addDays(start, 13), label: '2 săptămâni', sub: `până ${fmtShort(addDays(start, 13))}`, icon: <CalendarRange size={20} /> },
+            ]}
+          />
+          <div className="prop-group-title">Sau alege ziua în care se termină</div>
+          <MiniCalendar value={t.endDate || start} onChange={(endDate) => { up({ date: start, endDate: endDate > start ? endDate : null }); back(); }} />
         </>
       );
     } else if (page === 'time') {
@@ -369,7 +399,7 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
       );
     }
     const titles: Record<Exclude<Page, null>, string> = {
-      date: 'Data', time: 'Ora și durata', repeat: 'Repetă', priority: 'Prioritate', status: 'Status', project: 'Proiect', goal: 'Obiectiv', category: 'Categorie', role: 'Rol în obiectiv', track: 'Cronometru',
+      end: 'Durată pe mai multe zile', date: 'Data', time: 'Ora și durata', repeat: 'Repetă', priority: 'Prioritate', status: 'Status', project: 'Proiect', goal: 'Obiectiv', category: 'Categorie', role: 'Rol în obiectiv', track: 'Cronometru',
     };
     return (
       <Sheet title={isNew ? 'Task nou' : 'Task'} onClose={nav.close} onDone={done} doneLabel={isNew ? 'Adaugă' : 'Salvează'} doneDisabled={!t.title.trim()}>
@@ -434,7 +464,17 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
       </div>
 
       <PropGroup title="Când">
-        <PropRow icon={<Calendar size={16} />} color="linear-gradient(135deg,#fb7185,#e11d48)" label="Data" value={dateValue} muted={!t.date} onClick={() => setPage('date')} />
+        <PropRow icon={<Calendar size={16} />} color="linear-gradient(135deg,#fb7185,#e11d48)" label={isMulti ? 'Începe' : 'Data'} value={dateValue} muted={!t.date} onClick={() => setPage('date')} />
+        {t.repeat === 'none' && t.date && (
+          <PropRow
+            icon={<CalendarRange size={16} />}
+            color="linear-gradient(135deg,#fbbf24,#d97706)"
+            label="Durează"
+            value={isMulti ? <>{diffDays(t.date, t.endDate!) + 1} zile <span className="faint">· până {fmtShort(t.endDate!)}</span></> : 'O zi'}
+            muted={!isMulti}
+            onClick={() => setPage('end')}
+          />
+        )}
         <PropRow icon={<Clock size={16} />} color="linear-gradient(135deg,#60a5fa,#2563eb)" label="Ora" value={t.time ? <>{timeValue} <span className="faint">· {fmtDuration(t.duration)}</span></> : 'Oricând'} muted={!t.time} onClick={() => setPage('time')} />
         <PropRow icon={<RepeatIcon size={16} />} color="linear-gradient(135deg,#a78bfa,#7c3aed)" label="Repetă" value={t.repeat === 'weekly' && t.repeatDays.length ? WEEKDAYS_MON_FIRST.filter((d) => t.repeatDays.includes(d)).map((d) => WEEKDAYS_SHORT[d]).join(', ') : REPEAT_LABEL[t.repeat]} muted={t.repeat === 'none'} onClick={() => setPage('repeat')} />
       </PropGroup>
@@ -500,7 +540,7 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
         />
       </PropGroup>
 
-      <PropGroup title={`Checklist${t.subtasks.length ? ` · ${subDone}/${t.subtasks.length}` : ''}`}>
+      <PropGroup title={`Subtaskuri${t.subtasks.length ? ` · ${subDone}/${t.subtasks.length}` : ''}`}>
         {t.subtasks.map((s) => (
           <div className="subtask" key={s.id}>
             <Check on={s.done} size={22} color={accent} onToggle={() => up({ subtasks: t.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })} />
@@ -524,7 +564,7 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
           }}
         >
           {t.subtasks.length ? <Plus size={20} color="var(--text-3)" /> : <ListChecks size={20} color="var(--text-3)" />}
-          <input placeholder="Adaugă un pas…" value={sub} onChange={(e) => setSub(e.target.value)} enterKeyHint="enter" />
+          <input placeholder="Adaugă un subtask…" value={sub} onChange={(e) => setSub(e.target.value)} enterKeyHint="enter" />
         </form>
       </PropGroup>
 

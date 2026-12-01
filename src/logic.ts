@@ -5,7 +5,7 @@ import { addDays, diffDays, fromKey, range, timeToMin, todayKey, weekday } from 
 
 export function occursOn(t: Task, k: string): boolean {
   if (!t.date) return false;
-  if (t.repeat === 'none') return t.date === k;
+  if (t.repeat === 'none') return t.endDate && t.endDate > t.date ? k >= t.date && k <= t.endDate : t.date === k;
   if (k < t.date) return false;
   switch (t.repeat) {
     case 'daily':
@@ -64,8 +64,8 @@ export function sortOccurrences(list: Occurrence[]) {
 
 export function overdue(tasks: Task[], today: string, f: AreaFilter = 'all'): Task[] {
   return tasks
-    .filter((t) => matchesArea(t.area, f) && t.repeat === 'none' && t.date && t.date < today && t.status !== 'done')
-    .sort((a, b) => (a.date! < b.date! ? -1 : 1));
+    .filter((t) => matchesArea(t.area, f) && t.repeat === 'none' && t.date && lastDay(t) < today && t.status !== 'done')
+    .sort((a, b) => (lastDay(a) < lastDay(b) ? -1 : 1));
 }
 
 /* ───────── Progress ───────── */
@@ -470,4 +470,17 @@ export function seriesFor(tasks: Task[], from: string, to: string, now = Date.no
     for (const t of tasks) if (occursOn(t, k)) planned++;
     return { date: k, planned, done: doneByDay.get(k) || 0, focus: Math.round(trackedInRange(tasks, k, k, 'all', now) / 60000) };
   });
+}
+
+/** Ultima zi a unui task (endDate pentru cele pe mai multe zile) */
+export function lastDay(t: Task): string {
+  return t.endDate && t.date && t.endDate > t.date ? t.endDate : t.date || '';
+}
+
+/** Pentru taskuri pe mai multe zile: ziua curentă din interval (1-based) și total */
+export function spanInfo(t: Task, k: string | null): { day: number; total: number } | null {
+  if (t.repeat !== 'none' || !t.date || !t.endDate || t.endDate <= t.date) return null;
+  const total = diffDays(t.date, t.endDate) + 1;
+  const day = k && k >= t.date && k <= t.endDate ? diffDays(t.date, k) + 1 : 0;
+  return { day, total };
 }

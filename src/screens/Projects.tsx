@@ -9,7 +9,7 @@ import { Badge, Empty, PBar, Ring, Segmented, shade } from '../components/ui';
 import { TaskRow } from '../components/TaskRow';
 import { Icon } from '../components/Icon';
 import { ProjectMark } from '../components/ProjectMark';
-import { fmtSpan, trackedMs } from '../logic';
+import { fmtSpan, lastDay, trackedMs } from '../logic';
 import { AreaChips } from './Today';
 
 export function Projects() {
@@ -130,7 +130,7 @@ export function ProjectDetail({ id }: { id: string }) {
   const open = tasks.filter((t) => !(t.repeat === 'none' && t.status === 'done')).sort(sortTasks);
   const done = tasks.filter((t) => t.repeat === 'none' && t.status === 'done').sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
   const goal = p.goalId ? s.goals.find((g) => g.id === p.goalId) : undefined;
-  const overdueN = tasks.filter((t) => t.repeat === 'none' && t.status !== 'done' && t.date && t.date < today).length;
+  const overdueN = tasks.filter((t) => t.repeat === 'none' && t.status !== 'done' && t.date && lastDay(t) < today).length;
 
   return (
     <div className="screen">

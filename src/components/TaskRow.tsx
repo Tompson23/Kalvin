@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { CalendarArrowUp, Clock, Flag, ListChecks, Repeat, Trash2, AlignLeft, Timer } from './icons';
+import { CalendarArrowUp, CalendarRange, Clock, Flag, ListChecks, Plus, Repeat, Trash2, AlignLeft, Timer } from './icons';
 import { Task } from '../types';
 import { actions, AREA_COLOR, useStore } from '../store';
-import { fmtSpan, goalStats, isDoneOn, trackedMs } from '../logic';
+import { fmtSpan, goalStats, isDoneOn, lastDay, spanInfo, trackedMs } from '../logic';
 import { TimerButton } from './Timer';
 import { addDays, fmtDuration, relativeLabel, todayKey } from '../date';
 import { haptic, nav } from '../ui';
@@ -56,10 +56,14 @@ export function TaskRow({
   };
 
   const subDone = task.subtasks.filter((s) => s.done).length;
+  const span = spanInfo(task, date);
+  const [showSubs, setShowSubs] = useState(false);
+  const [newSub, setNewSub] = useState('');
   const today = todayKey();
-  const overdue = task.repeat === 'none' && task.date && task.date < today && !done;
+  const overdue = task.repeat === 'none' && task.date && lastDay(task) < today && !done;
 
   return (
+    <div className={`task-wrap ${showSubs ? 'open' : ''}`}>
     <div className="swipe">
       <div className="swipe-actions" style={{ visibility: dx < 0 ? 'visible' : 'hidden' }}>
         <button
@@ -132,7 +136,12 @@ export function TaskRow({
                   <Clock size={11} /> {task.time} · {fmtDuration(task.duration)}
                 </span>
               )}
-              {showDate && (task.date || task.repeat !== 'none') && (
+              {span && (
+                <span className="span-tag" style={{ ['--sc' as string]: color }}>
+                  <CalendarRange size={11} /> {span.day ? `Ziua ${span.day}/${span.total}` : `${span.total} zile`} · până {relativeLabel(task.endDate).toLowerCase()}
+                </span>
+              )}
+              {showDate && !span && (task.date || task.repeat !== 'none') && (
                 <span style={overdue ? { color: 'var(--bad)' } : undefined}>{relativeLabel(task.date)}</span>
               )}
               {project && !hideProject && (
@@ -156,9 +165,18 @@ export function TaskRow({
                 </span>
               )}
               {task.subtasks.length > 0 && (
-                <span>
-                  <ListChecks size={11} /> {subDone}/{task.subtasks.length}
-                </span>
+                <button
+                  type="button"
+                  className={`sub-chip ${showSubs ? 'on' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    haptic();
+                    setShowSubs(!showSubs);
+                  }}
+                >
+                  <ListChecks size={12} /> {subDone}/{task.subtasks.length}
+                  <i className="sub-chip-bar"><b style={{ width: `${(subDone / task.subtasks.length) * 100}%`, background: color }} /></i>
+                </button>
               )}
               {task.notes && (
                 <span>
@@ -182,6 +200,29 @@ export function TaskRow({
         <PrioFlag p={task.priority} />
         <TimerButton task={task} date={date} />
       </div>
+    </div>
+    {showSubs && (
+      <div className="subs-panel" style={{ ['--sc' as string]: color }}>
+        {task.subtasks.map((st) => (
+          <div key={st.id} className={`subs-item ${st.done ? 'done' : ''}`}>
+            <Check on={st.done} size={20} color={color} onToggle={() => actions.toggleSubtask(task.id, st.id)} />
+            <span className="grow">{st.title}</span>
+          </div>
+        ))}
+        <form
+          className="subs-add"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!newSub.trim()) return;
+            actions.addSubtask(task.id, newSub.trim());
+            setNewSub('');
+          }}
+        >
+          <Plus size={16} />
+          <input value={newSub} onChange={(e) => setNewSub(e.target.value)} placeholder="Adaugă subtask…" enterKeyHint="enter" />
+        </form>
+      </div>
+    )}
     </div>
   );
 }

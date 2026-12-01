@@ -4,7 +4,7 @@
  */
 import { AppState, Task } from '../types';
 import { addDays, fmtShort, fromKey, timeToMin, toKey, weekday } from '../date';
-import { goalStats, isDoneOn, occurrencesOn, occursOn, overdue, trackedInRange, dayStats } from '../logic';
+import { lastDay, goalStats, isDoneOn, occurrencesOn, occursOn, overdue, trackedInRange, dayStats } from '../logic';
 
 export type MoodState = 'normal' | 'angry' | 'processing' | 'happy' | 'attention' | 'sleeping';
 
@@ -149,7 +149,7 @@ export function workStatus(s: AppState, now: Date): WorkStatus {
 /** Termenul efectiv al unui task (timestamp) */
 export function dueAt(t: Task): number | null {
   if (!t.date) return null;
-  const d = fromKey(t.date);
+  const d = fromKey(t.endDate && t.endDate > t.date ? t.endDate : t.date);
   if (t.time) d.setMinutes(timeToMin(t.time) + t.duration);
   else d.setHours(23, 59, 0, 0);
   return d.getTime();
@@ -237,7 +237,7 @@ export function computeKalvin(s: AppState, now: Date, opts: { processing?: boole
   let nextDeadline: KalvinMetrics['nextDeadline'] = null;
   const soon: Task[] = [];
   for (const t of s.tasks) {
-    if (t.repeat !== 'none' || t.status === 'done' || !t.date || t.date < today) continue;
+    if (t.repeat !== 'none' || t.status === 'done' || !t.date || lastDay(t) < today) continue;
     const due = dueAt(t)!;
     if (due <= nowMs) continue;
     if (!nextDeadline || due < nextDeadline.at) nextDeadline = { taskId: t.id, title: t.title, at: due };

@@ -2492,3 +2492,19 @@ kbd {
 [data-theme='clean'] .chart-tip, [data-theme='clean'] .bars-tip { background: #111418; color: #fff; }
 [data-theme='clean'] .chart-dot { border-color: #fff; }
 [data-theme='clean'] .seg-mini button.on { color: #fff; background: #111418; }
+
+/* ═════════════════ Subtaskuri & taskuri pe mai multe zile ═════════════════ */
+.task-wrap { display: flex; flex-direction: column; }
+.sub-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 99px; font-size: 11.5px; font-weight: 600; color: var(--text-2); background: rgba(255,255,255,.06); border: 1px solid var(--line); }
+.sub-chip.on { color: var(--text); border-color: var(--line-2); }
+.sub-chip-bar { width: 22px; height: 3px; border-radius: 3px; background: var(--track); overflow: hidden; display: block; }
+.sub-chip-bar b { display: block; height: 100%; border-radius: 3px; }
+.span-tag { padding: 1px 7px; border-radius: 99px; font-weight: 600; color: color-mix(in srgb, var(--sc) 70%, white) !important; background: color-mix(in srgb, var(--sc) 14%, transparent); }
+.subs-panel { margin: -6px 10px 0 30px; padding: 12px 12px 8px 16px; border-radius: 0 0 18px 18px; background: rgba(255,255,255,.03); border: 1px solid var(--line); border-top: 0; box-shadow: inset 2px 0 0 color-mix(in srgb, var(--sc) 60%, transparent); animation: pushIn .25s ease; }
+.subs-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; }
+.subs-item.done span { color: var(--text-3); text-decoration: line-through; }
+.subs-add { display: flex; align-items: center; gap: 10px; padding: 6px 2px 2px; color: var(--text-3); }
+.subs-add input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--text); font-size: 14px !important; padding: 4px 0; }
+[data-theme='clean'] .sub-chip { background: #f1f2f5; }
+[data-theme='clean'] .subs-panel { background: #fafbfc; }
+[data-theme='clean'] .span-tag { color: color-mix(in srgb, var(--sc) 70%, #000) !important; }

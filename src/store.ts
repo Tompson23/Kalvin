@@ -1,6 +1,6 @@
 import { useRef, useSyncExternalStore } from 'react';
 import { AppState, Category, Goal, Habit, Project, Task, ThemeId, TimeEntry } from './types';
-import { todayKey } from './date';
+import { addDays, diffDays, todayKey } from './date';
 
 const BASE_KEY = 'kalvin.state.v1';
 let KEY = BASE_KEY;
@@ -79,6 +79,7 @@ export function newTask(p: Partial<Task> = {}): Task {
     categoryId: null,
     priority: 0,
     date: todayKey(),
+    endDate: null,
     time: null,
     duration: 30,
     repeat: 'none',
@@ -338,7 +339,18 @@ export const actions = {
     }));
   },
   moveTask(id: string, date: string | null) {
-    setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, date } : t)) }));
+    setState((s) => ({
+      ...s,
+      tasks: s.tasks.map((t) => {
+        if (t.id !== id) return t;
+        // păstrează lungimea intervalului pentru taskurile pe mai multe zile
+        const span = t.endDate && t.date ? diffDays(t.date, t.endDate) : 0;
+        return { ...t, date, endDate: date && span > 0 ? addDays(date, span) : null };
+      }),
+    }));
+  },
+  addSubtask(taskId: string, title: string) {
+    setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === taskId ? { ...t, subtasks: [...t.subtasks, { id: uid(), title, done: false }] } : t)) }));
   },
   toggleSubtask(taskId: string, subId: string) {
     setState((s) => ({

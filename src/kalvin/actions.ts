@@ -11,7 +11,7 @@ export function runRecommendation(r: Recommendation) {
   switch (r.kind) {
     case 'start-timer':
       if (task) {
-        if (task.repeat === 'none' && task.date && task.date < todayKey()) actions.moveTask(task.id, todayKey());
+        if (task.repeat === 'none' && task.date && (task.endDate || task.date) < todayKey()) actions.moveTask(task.id, todayKey());
         actions.startTimer(task.id);
         nav.toast(`Cronometru pornit: ${task.title} ▶`);
         kalvinPanel.close();

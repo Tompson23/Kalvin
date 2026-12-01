@@ -195,3 +195,16 @@ describe('reacții temporare și anti-pâlpâire', () => {
     expect(shouldSwitch('normal', 0, 'normal', 99999)).toBe(false);
   });
 });
+
+describe('taskuri pe mai multe zile', () => {
+  it('apar în fiecare zi din interval și nu sunt restante până la ultima zi', async () => {
+    const { occursOn, overdue } = await import('../logic');
+    const t = task({ title: 'Raport mare', date: addDays(TODAY, -2), endDate: addDays(TODAY, 1), priority: 3 });
+    expect(occursOn(t, addDays(TODAY, -2))).toBe(true);
+    expect(occursOn(t, TODAY)).toBe(true);
+    expect(occursOn(t, addDays(TODAY, 2))).toBe(false);
+    expect(overdue([t], TODAY)).toHaveLength(0);
+    expect(overdue([t], addDays(TODAY, 2))).toHaveLength(1);
+    expect(computeKalvin(state({ tasks: [t] }), NOW).state).not.toBe('angry');
+  });
+});
