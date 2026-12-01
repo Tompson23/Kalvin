@@ -558,13 +558,14 @@ export function SettingsSheet() {
           {categories.filter((c) => !c.parentId).flatMap((r) => [r, ...categories.filter((c) => c.parentId === r.id)]).map((c) => (
             <div key={c.id} className={`group-row ${c.parentId ? 'tag-child' : ''}`}>
               <span className="lead" style={{ background: c.color, width: c.parentId ? 22 : undefined, height: c.parentId ? 22 : undefined }}>{c.parentId ? null : <Icon name={c.icon} size={16} />}</span>
-              <input className="bare" value={c.name} onChange={(e) => actions.saveCategory({ ...c, name: e.target.value })} />
+              <input id={`tagname-${c.id}`} className="bare" value={c.name} onChange={(e) => actions.saveCategory({ ...c, name: e.target.value })} />
               {!c.parentId && (
                 <button
                   className="faint small"
                   onClick={() => {
-                    const n = prompt(`Subtag nou în „${c.name}”:`);
-                    if (n && n.trim()) actions.saveCategory({ id: uid(), name: n.trim(), color: COLORS[(categories.length + 2) % COLORS.length], icon: 'tag', parentId: c.id });
+                    const id = uid();
+                    actions.saveCategory({ id, name: 'Subtag nou', color: COLORS[(categories.length + 2) % COLORS.length], icon: 'tag', parentId: c.id });
+                    window.setTimeout(() => (document.getElementById(`tagname-${id}`) as HTMLInputElement | null)?.select(), 60);
                   }}
                 >
                   + subtag
@@ -586,7 +587,8 @@ export function SettingsSheet() {
             <button type="button" className="lead" style={{ background: catColor }} onClick={() => setCatColor(COLORS[(COLORS.indexOf(catColor) + 1) % COLORS.length])}>
               <Plus size={16} />
             </button>
-            <input className="bare" placeholder="Tag nou (ex: Necesități, Social media)" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+            <input className="bare" placeholder="Tag nou (ex: Necesități, Social media)" value={newCat} onChange={(e) => setNewCat(e.target.value)} enterKeyHint="done" />
+            {newCat.trim() && <button type="submit" className="tp-save">Adaugă</button>}
           </form>
         </div>
       </div>

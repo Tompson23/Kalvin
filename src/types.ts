@@ -11,6 +11,10 @@ export interface Subtask {
   date?: string | null;
   /** sesiuni cronometrate pe acest subtask */
   timeLog?: TimeEntry[];
+  /** HH:mm */
+  time?: string | null;
+  notes?: string;
+  priority?: Priority;
 }
 
 export interface Task {
@@ -24,6 +28,8 @@ export interface Task {
   priority: Priority;
   /** YYYY-MM-DD — null = inbox / fără dată */
   date: string | null;
+  /** folderul din proiect */
+  sectionId?: string | null;
   /** ultima zi pentru taskuri pe mai multe zile (YYYY-MM-DD) — null = o singură zi */
   endDate: string | null;
   /** HH:mm — null = oricând în zi */
@@ -64,6 +70,14 @@ export interface MetricEntry {
   value: number;
 }
 
+export interface Section {
+  id: string;
+  name: string;
+  color: string;
+  /** tag legat: taskurile cu acest tag (sau subtagurile lui) ajung automat aici */
+  tagId?: string | null;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -73,6 +87,8 @@ export interface Project {
   icon: string;
   /** logo / poză personalizată (data URL, max ~160px) — null = iconiță standard */
   image: string | null;
+  /** foldere în proiect (ex: Vânzări, Development, Marketing) */
+  sections?: Section[];
   goalId: string | null;
   archived: boolean;
   createdAt: number;

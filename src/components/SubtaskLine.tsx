@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pause, Play, Ban, CalendarBlank, Check as CheckI, PencilSimple as PenNib, Sun, Sunrise, Trash2 } from './icons';
+import { AlignLeft, ArrowDown, ArrowUp, Clock, Flag, Pause, Play, Ban, CalendarBlank, Check as CheckI, PencilSimple as PenNib, Sun, Sunrise, Trash2 } from './icons';
 import { Subtask } from '../types';
 import { actions, useStore } from '../store';
 import { fmtClock, fmtSpan, logMs } from '../logic';
@@ -10,8 +10,10 @@ import { Check } from './ui';
 
 /** Un subtask: bifă, titlu, termen și creion pentru editare rapidă în linie */
 export function SubtaskLine({
-  st, color, onToggle, onChange, onDelete, editable = true, taskId,
+  st, color, onToggle, onChange, onDelete, editable = true, taskId, onMove, onPromote,
 }: {
+  onMove?: (dir: -1 | 1) => void;
+  onPromote?: () => void;
   st: Subtask;
   /** id-ul taskului părinte — activează cronometrul pe subtask */
   taskId?: string;
@@ -53,7 +55,10 @@ export function SubtaskLine({
         ) : (
           <span className="grow stl-title" onClick={() => editable && setEdit(true)}>{st.title}</span>
         )}
-        {!edit && st.date && <span className={`stl-date ${overdue ? 'bad' : ''}`}>{relativeLabel(st.date)}</span>}
+        {!edit && st.priority ? <Flag size={12} fill={['', '#60a5fa', '#fbbf24', '#fb7185'][st.priority]} color={['', '#60a5fa', '#fbbf24', '#fb7185'][st.priority]} /> : null}
+        {!edit && st.notes ? <span className="faint" title={st.notes}><AlignLeft size={12} /></span> : null}
+        {!edit && st.date && <span className={`stl-date ${overdue ? 'bad' : ''}`}>{relativeLabel(st.date)}{st.time ? ` · ${st.time}` : ''}</span>}
+        {!edit && !st.date && st.time && <span className="stl-date">{st.time}</span>}
         {!edit && taskId && live && (!st.done || ms > 0) && (
           <button
             type="button"
@@ -95,9 +100,30 @@ export function SubtaskLine({
               <Ban size={13} /> Fără
             </button>
           )}
+          <label className={`stl-chip ${st.time ? 'on' : ''}`}>
+            <Clock size={13} /> {st.time || 'Oră'}
+            <input type="time" value={st.time || ''} onChange={(e) => onChange({ time: e.target.value || null })} />
+          </label>
+          {[1, 2, 3].map((p) => (
+            <button key={p} type="button" className={`qe-prio ${st.priority === p ? 'on' : ''}`} style={{ ['--pc' as string]: ['', '#60a5fa', '#fbbf24', '#fb7185'][p] }} onClick={() => onChange({ priority: (st.priority === p ? 0 : p) as Subtask['priority'] })} aria-label={`Prioritate ${p}`}>
+              <Flag size={12} fill={st.priority === p ? ['', '#60a5fa', '#fbbf24', '#fb7185'][p] : 'none'} />
+            </button>
+          ))}
           <button type="button" className="stl-chip danger" onClick={onDelete} aria-label="Șterge subtaskul">
             <Trash2 size={13} />
           </button>
+        </div>
+      )}
+      {edit && (
+        <div className="stl-tools">
+          <textarea className="stl-notes" placeholder="Notițe pentru subtask…" defaultValue={st.notes || ''} onBlur={(e) => e.target.value !== (st.notes || '') && onChange({ notes: e.target.value })} rows={2} />
+        </div>
+      )}
+      {edit && (onMove || onPromote) && (
+        <div className="stl-tools">
+          {onMove && <button type="button" className="stl-chip" onClick={() => onMove(-1)}><ArrowUp size={13} /> Sus</button>}
+          {onMove && <button type="button" className="stl-chip" onClick={() => onMove(1)}><ArrowDown size={13} /> Jos</button>}
+          {onPromote && <button type="button" className="stl-chip" onClick={onPromote}><ArrowUp size={13} /> Fă-l task separat</button>}
         </div>
       )}
     </div>

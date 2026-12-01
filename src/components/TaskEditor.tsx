@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Ban, Briefcase, Calendar, CalendarDays, CalendarRange, CircleDot, Clock, Flag, Folder, ListChecks, Plus, Repeat as RepeatIcon,
-  Sun, Sunrise, Tag, Target, Trash2, User, X, Sofa, TrendingUp, Timer, Play, Square, ArrowRight,
+  Sun, Sunrise, Tag, Target, Trash2, User, X, Sofa, TrendingUp, Timer, Play, Square, ArrowRight, FolderSimple,
 } from './icons';
 import { GoalRole, Impact, Priority, Repeat, Status, Task } from '../types';
-import { actions, AREA_COLOR, getState, uid, useStore } from '../store';
+import { actions, AREA_COLOR, getState, newTask, uid, useStore } from '../store';
 import { IMPACT_LABEL, actionWeight, allEntries, fmtClock, fmtSpan, goalStats, logMs, runningEntry, trackedMs } from '../logic';
 import { useNow } from './Timer';
 import { SubtaskLine } from './SubtaskLine';
@@ -27,7 +27,7 @@ const PRIO_LABEL = ['Fără', 'Scăzută', 'Medie', 'Mare'];
 const STATUS_LABEL: Record<Status, string> = { todo: 'De făcut', doing: 'În lucru', done: 'Gata' };
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
 
-type Page = null | 'end' | 'date' | 'time' | 'repeat' | 'priority' | 'project' | 'goal' | 'category' | 'status' | 'role' | 'track';
+type Page = null | 'section' | 'end' | 'date' | 'time' | 'repeat' | 'priority' | 'project' | 'goal' | 'category' | 'status' | 'role' | 'track';
 
 export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }) {
   const [t, setT] = useState<Task>(initial);
@@ -416,6 +416,21 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
           )}
         </>
       );
+    } else if (page === 'section') {
+      content = (
+        <OptionList<string | null>
+          value={t.sectionId || null}
+          onSelect={(sectionId) => {
+            const sec = (project?.sections || []).find((x) => x.id === sectionId);
+            up({ sectionId, ...(sec?.tagId && !t.categoryId ? { categoryId: sec.tagId } : {}) });
+            back();
+          }}
+          options={[
+            { value: null, label: 'General', icon: <FolderSimple size={18} />, color: 'var(--text-3)' },
+            ...(project?.sections || []).map((x) => ({ value: x.id as string | null, label: x.name, icon: <FolderSimple size={18} />, color: x.color })),
+          ]}
+        />
+      );
     } else if (page === 'goal') {
       content = (
         <>
@@ -440,7 +455,7 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
       );
     }
     const titles: Record<Exclude<Page, null>, string> = {
-      end: 'Durată pe mai multe zile', date: 'Data', time: 'Ora și durata', repeat: 'Repetă', priority: 'Prioritate', status: 'Status', project: 'Proiect', goal: 'Obiectiv', category: 'Tag', role: 'Rol în obiectiv', track: 'Cronometru',
+      section: 'Folder', end: 'Durată pe mai multe zile', date: 'Data', time: 'Ora și durata', repeat: 'Repetă', priority: 'Prioritate', status: 'Status', project: 'Proiect', goal: 'Obiectiv', category: 'Tag', role: 'Rol în obiectiv', track: 'Cronometru',
     };
     return (
       <Sheet title={isNew ? 'Task nou' : 'Task'} onClose={nav.close} onDone={done} doneLabel={isNew ? 'Adaugă' : 'Salvează'} doneDisabled={!t.title.trim()}>
@@ -529,6 +544,16 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
           muted={!project}
           onClick={() => setPage('project')}
         />
+        {project && (project.sections || []).length > 0 && (
+          <PropRow
+            icon={<FolderSimple size={16} />}
+            color={(project.sections || []).find((x) => x.id === t.sectionId)?.color || '#8b93a7'}
+            label="Folder"
+            value={(project.sections || []).find((x) => x.id === t.sectionId)?.name || 'General'}
+            muted={!t.sectionId}
+            onClick={() => setPage('section')}
+          />
+        )}
         <PropRow
           icon={goal ? <Icon name={goal.icon} size={16} /> : <Target size={16} />}
           color={goal ? goal.color : 'linear-gradient(135deg,#34d399,#059669)'}
@@ -591,6 +616,19 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
             onToggle={() => up({ subtasks: t.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })}
             onChange={(p) => up({ subtasks: t.subtasks.map((x) => (x.id === s.id ? { ...x, ...p } : x)) })}
             onDelete={() => up({ subtasks: t.subtasks.filter((x) => x.id !== s.id) })}
+            onMove={(dir) => {
+              const i = t.subtasks.findIndex((x) => x.id === s.id);
+              const j = i + dir;
+              if (j < 0 || j >= t.subtasks.length) return;
+              const arr = [...t.subtasks];
+              [arr[i], arr[j]] = [arr[j], arr[i]];
+              up({ subtasks: arr });
+            }}
+            onPromote={isNew ? undefined : () => {
+              up({ subtasks: t.subtasks.filter((x) => x.id !== s.id) });
+              actions.saveTask(newTask({ title: s.title, notes: s.notes || '', date: s.date ?? t.date, time: s.time ?? null, priority: s.priority ?? 0, area: t.area, projectId: t.projectId, sectionId: t.sectionId, goalId: t.goalId, categoryId: t.categoryId, timeLog: s.timeLog || [] }));
+              nav.toast('Subtask transformat în task ✓');
+            }}
           />
         ))}
         <form

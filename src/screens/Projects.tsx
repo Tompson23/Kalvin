@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, FolderPlus, Inbox, KanbanSquare, List, MoreHorizontal, Plus } from '../components/icons';
+import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, FolderPlus, FolderOpen, CheckCircle2 as CheckCircle, X, Inbox, KanbanSquare, List, MoreHorizontal, Plus } from '../components/icons';
 import { AreaFilter, Project, Status, Task } from '../types';
-import { actions, AREA_LABEL, newProject, newTask, useStore } from '../store';
+import { uid, actions, AREA_LABEL, newProject, newTask, useStore } from '../store';
 import { isDoneOn, matchesArea, projectProgress } from '../logic';
 import { plural, todayKey } from '../date';
 import { nav } from '../ui';
-import { Badge, Empty, PBar, Ring, Segmented, shade } from '../components/ui';
+import { Badge, Empty, PBar, Ring, Segmented, Sheet, shade } from '../components/ui';
 import { TaskRow } from '../components/TaskRow';
 import { Icon } from '../components/Icon';
 import { ProjectMark } from '../components/ProjectMark';
 import { QuickAdd } from '../components/QuickAdd';
-import { fmtSpan, lastDay, trackedMs } from '../logic';
+import { fmtSpan, lastDay, occursOn, sectionOf, trackedMs } from '../logic';
 import { AreaChips } from './Today';
 
 export function Projects() {
@@ -123,12 +123,11 @@ export function ProjectDetail({ id }: { id: string }) {
   const s = useStore((s) => s);
   const p = s.projects.find((x) => x.id === id);
   const [view, setView] = useState<'list' | 'board'>('list');
-  const [showDone, setShowDone] = useState(false);
   if (!p) return <div className="screen"><button className="back-btn" onClick={nav.pop}><ChevronLeft size={18} /> Înapoi</button></div>;
   const tasks = s.tasks.filter((t) => t.projectId === id);
   const prog = projectProgress(s, p);
   const today = todayKey();
-  const open = tasks.filter((t) => !(t.repeat === 'none' && t.status === 'done')).sort(sortTasks);
+  const open = tasks.filter((t) => !(t.repeat === 'none' && t.status === 'done'));
   const done = tasks.filter((t) => t.repeat === 'none' && t.status === 'done').sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
   const goal = p.goalId ? s.goals.find((g) => g.id === p.goalId) : undefined;
   const overdueN = tasks.filter((t) => t.repeat === 'none' && t.status !== 'done' && t.date && lastDay(t) < today).length;
@@ -179,22 +178,7 @@ export function ProjectDetail({ id }: { id: string }) {
       />
 
       {view === 'list' ? (
-        <>
-          <div className="section-title"><span>De făcut · {open.length}</span></div>
-          <div className="task-list">
-            {open.map((t) => <TaskRow key={t.id} task={t} date={t.repeat === 'none' ? t.date : today} showDate hideProject />)}
-          </div>
-          <QuickAdd area={p.area} projectId={p.id} goalId={p.goalId} placeholder="Task nou în proiect…" />
-          {done.length > 0 && (
-            <>
-              <div className="section-title">
-                <span>Finalizate · {done.length}</span>
-                <button onClick={() => setShowDone(!showDone)}>{showDone ? 'Ascunde' : 'Arată'}</button>
-              </div>
-              {showDone && <div className="task-list">{done.map((t) => <TaskRow key={t.id} task={t} date={t.date} showDate hideProject />)}</div>}
-            </>
-          )}
-        </>
+        <ProjectFolders p={p} tasks={tasks} today={today} />
       ) : (
         <div className="board" style={{ marginTop: 16 }}>
           {COLS.map((c, ci) => {
@@ -262,5 +246,152 @@ export function InboxScreen() {
         <Plus size={16} /> Task detaliat
       </button>
     </div>
+  );
+}
+
+/* ───────── Foldere în proiect ───────── */
+const FOLDER_SETS: { label: string; items: string[] }[] = [
+  { label: 'Business', items: ['Vânzări', 'Development', 'Marketing', 'Afiliați'] },
+  { label: 'Social media', items: ['Planificare', 'Grafică', 'Video', 'Texte'] },
+];
+const FOLDER_COLORS = ['#60a5fa', '#a78bfa', '#ec4899', '#f97316', '#34d399', '#fbbf24', '#06b6d4', '#ef4444'];
+
+function ProjectFolders({ p, tasks, today }: { p: Project; tasks: Task[]; today: string }) {
+  const cats = useStore((s) => s.categories);
+  const [active, setActive] = useState<string>('all');
+  const [manage, setManage] = useState(false);
+  const [hist, setHist] = useState<Record<string, boolean>>({});
+  const secs = p.sections || [];
+  const isDoneT = (t: Task) => t.repeat === 'none' && t.status === 'done';
+  const dateOf = (t: Task) => (t.repeat === 'none' ? t.date : today);
+  // azi: taskuri din azi / restante / cu subtaskuri azi
+  const todayTasks = tasks.filter(
+    (t) => !isDoneT(t) && ((t.date && occursOn(t, today)) || (t.repeat === 'none' && t.date && lastDay(t) < today) || t.subtasks.some((st) => !st.done && st.date && st.date <= today))
+  ).sort(sortTasks);
+  const groups: { id: string | null; name: string; color: string; tagId?: string | null }[] = [...secs.map((x) => ({ ...x })), { id: null, name: secs.length ? 'General' : 'Toate taskurile', color: '#8b93a7' }];
+  const visible = active === 'all' ? groups : groups.filter((g) => (g.id || 'general') === active);
+  const tagFor = (g: { tagId?: string | null }) => g.tagId || null;
+
+  return (
+    <>
+      {todayTasks.length > 0 && (
+        <div className="pf-today">
+          <div className="section-title" style={{ marginTop: 14 }}><span>Azi în proiect · {todayTasks.length}</span></div>
+          <div className="task-list">{todayTasks.map((t) => <TaskRow key={t.id} task={t} date={dateOf(t)} showDate hideProject />)}</div>
+        </div>
+      )}
+
+      <div className="pf-tabs">
+        <button type="button" className={`chip ${active === 'all' ? 'on' : ''}`} onClick={() => setActive('all')}>Toate foldere</button>
+        {groups.filter((g) => g.id || secs.length).map((g) => {
+          const n = tasks.filter((t) => !isDoneT(t) && sectionOf(t, p, cats) === g.id).length;
+          return (
+            <button key={g.id || 'general'} type="button" className={`chip ${active === (g.id || 'general') ? 'on' : ''}`} onClick={() => setActive(g.id || 'general')}>
+              <span className="dot" style={{ background: g.color }} /> {g.name} {n > 0 && <span className="pf-n">{n}</span>}
+            </button>
+          );
+        })}
+        <button type="button" className="chip" onClick={() => setManage(true)}><FolderPlus size={14} /> Foldere</button>
+      </div>
+
+      {visible.map((g) => {
+        const list = tasks.filter((t) => sectionOf(t, p, cats) === g.id);
+        const open = list.filter((t) => !isDoneT(t));
+        const planned = open.filter((t) => t.date && t.date > today && t.repeat === 'none').sort(sortTasks);
+        const current = open.filter((t) => !planned.includes(t)).sort(sortTasks);
+        const done = list.filter(isDoneT).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
+        const key = g.id || 'general';
+        const tag = g.tagId ? cats.find((c) => c.id === g.tagId) : undefined;
+        if (!g.id && secs.length && list.length === 0 && active === 'all') return null;
+        return (
+          <div key={key} className="pf-folder" style={{ ['--fc' as string]: g.color }}>
+            <div className="pf-head">
+              <span className="pf-ico"><FolderOpen size={17} /></span>
+              <div className="grow" style={{ minWidth: 0 }}>
+                <b>{g.name}</b>
+                <small>{open.length} de făcut · {planned.length} planificate · {done.length} realizate{tag ? ` · tag ${tag.name}` : ''}</small>
+              </div>
+            </div>
+            {current.length > 0 && <div className="task-list">{current.map((t) => <TaskRow key={t.id} task={t} date={dateOf(t)} showDate hideProject />)}</div>}
+            {planned.length > 0 && (
+              <>
+                <div className="pf-sub">Planificate</div>
+                <div className="task-list">{planned.map((t) => <TaskRow key={t.id} task={t} date={t.date} showDate hideProject />)}</div>
+              </>
+            )}
+            <QuickAdd area={p.area} projectId={p.id} goalId={p.goalId} extra={{ sectionId: g.id, ...(tagFor(g) ? { categoryId: tagFor(g) } : {}) }} placeholder={`Task nou în ${g.name}…`} />
+            {done.length > 0 && (
+              <>
+                <button type="button" className="pf-hist" onClick={() => setHist({ ...hist, [key]: !hist[key] })}>
+                  <CheckCircle size={14} /> Istoric · {done.length} realizate {hist[key] ? '▴' : '▾'}
+                </button>
+                {hist[key] && <div className="task-list">{done.map((t) => <TaskRow key={t.id} task={t} date={t.date} showDate hideProject />)}</div>}
+              </>
+            )}
+          </div>
+        );
+      })}
+      {manage && <FolderManager p={p} onClose={() => setManage(false)} />}
+    </>
+  );
+}
+
+function FolderManager({ p, onClose }: { p: Project; onClose: () => void }) {
+  const cats = useStore((s) => s.categories);
+  const live = useStore((s) => s.projects.find((x) => x.id === p.id)) || p;
+  const secs = live.sections || [];
+  const [name, setName] = useState('');
+  const add = (n: string, i = secs.length) => actions.saveSection(p.id, { id: uid(), name: n, color: FOLDER_COLORS[i % FOLDER_COLORS.length], tagId: null });
+  const tagOptions = cats.filter((c) => !c.parentId).flatMap((r) => [r, ...cats.filter((c) => c.parentId === r.id)]);
+  return (
+    <Sheet title="Foldere în proiect" onClose={onClose} closeLabel="Închide" onDone={() => { if (name.trim()) add(name.trim()); onClose(); }} doneLabel="Gata">
+      <div className="wiz-note" style={{ marginTop: 0, marginBottom: 14 }}>
+        <FolderOpen size={15} /> Împarte proiectul în foldere. Leagă un folder de un tag și taskurile cu acel tag (sau subtagurile lui) apar automat acolo.
+      </div>
+      <div className="prop-group">
+        {secs.map((x, i) => (
+          <div key={x.id} className="pf-edit">
+            <button type="button" className="pf-color" style={{ background: x.color }} onClick={() => actions.saveSection(p.id, { ...x, color: FOLDER_COLORS[(FOLDER_COLORS.indexOf(x.color) + 1) % FOLDER_COLORS.length] })} aria-label="Schimbă culoarea" />
+            <input value={x.name} onChange={(e) => actions.saveSection(p.id, { ...x, name: e.target.value })} />
+            <label className="pf-tagsel">
+              <select value={x.tagId || ''} onChange={(e) => actions.saveSection(p.id, { ...x, tagId: e.target.value || null })}>
+                <option value="">Fără tag</option>
+                {tagOptions.map((c) => <option key={c.id} value={c.id}>{c.parentId ? `  ${cats.find((r) => r.id === c.parentId)?.name} › ${c.name}` : c.name}</option>)}
+              </select>
+            </label>
+            <button type="button" className="faint" onClick={() => confirm(`Ștergi folderul „${x.name}”? Taskurile rămân în proiect.`) && actions.deleteSection(p.id, x.id)} aria-label="Șterge"><X size={16} /></button>
+            {void i}
+          </div>
+        ))}
+        <form className="pf-edit" onSubmit={(e) => { e.preventDefault(); if (name.trim()) { add(name.trim()); setName(''); } }}>
+          <span className="pf-color" style={{ background: 'var(--track)' }} />
+          <input placeholder="Folder nou (ex: Vânzări)…" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => { if (name.trim()) { add(name.trim()); setName(''); } }} enterKeyHint="done" />
+          <button type="submit" className="tp-save" disabled={!name.trim()}>Adaugă</button>
+        </form>
+      </div>
+      <div className="prop-group-title" style={{ marginTop: 18 }}>Seturi rapide</div>
+      <div className="col" style={{ gap: 8 }}>
+        {FOLDER_SETS.map((set) => (
+          <button
+            key={set.label}
+            type="button"
+            className="btn block"
+            onClick={() => {
+              const existing = new Set(secs.map((x) => x.name.toLowerCase()));
+              // leagă automat de subtagurile cu același nume, dacă există
+              const toAdd = set.items.filter((n) => !existing.has(n.toLowerCase())).map((n, k) => ({
+                id: uid(),
+                name: n,
+                color: FOLDER_COLORS[(secs.length + k) % FOLDER_COLORS.length],
+                tagId: cats.find((c) => c.name.toLowerCase() === n.toLowerCase())?.id || null,
+              }));
+              if (toAdd.length) actions.addSections(p.id, toAdd);
+            }}
+          >
+            <FolderPlus size={15} /> {set.label}: {set.items.join(' · ')}
+          </button>
+        ))}
+      </div>
+    </Sheet>
   );
 }

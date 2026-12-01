@@ -510,3 +510,17 @@ export function spanInfo(t: Task, k: string | null): { day: number; total: numbe
   const day = k && k >= t.date && k <= t.endDate ? diffDays(t.date, k) + 1 : 0;
   return { day, total };
 }
+
+/** Folderul în care apare un task: explicit (sectionId) sau după tagul legat de folder */
+export function sectionOf(t: Task, p: Project, cats: { id: string; parentId?: string | null }[]): string | null {
+  const secs = p.sections || [];
+  if (t.sectionId && secs.some((x) => x.id === t.sectionId)) return t.sectionId;
+  if (t.categoryId) {
+    const exact = secs.find((x) => x.tagId && x.tagId === t.categoryId);
+    if (exact) return exact.id;
+    const parent = cats.find((c) => c.id === t.categoryId)?.parentId;
+    const byParent = parent ? secs.find((x) => x.tagId === parent) : undefined;
+    if (byParent) return byParent.id;
+  }
+  return null;
+}

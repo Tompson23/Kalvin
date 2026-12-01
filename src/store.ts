@@ -1,5 +1,5 @@
 import { useRef, useSyncExternalStore } from 'react';
-import { AppState, Category, Goal, Habit, Project, Subtask, Task, ThemeId, TimeEntry } from './types';
+import { AppState, Category, Goal, Habit, Project, Section, Subtask, Task, ThemeId, TimeEntry } from './types';
 import { addDays, diffDays, todayKey } from './date';
 
 const BASE_KEY = 'kalvin.state.v1';
@@ -427,6 +427,26 @@ export const actions = {
       tasks: s.tasks.map((t) =>
         t.id === taskId ? { ...t, subtasks: t.subtasks.map((st) => (st.id === subId ? { ...st, done: !st.done, timeLog: st.timeLog ? stopLog(st.timeLog) : st.timeLog } : st)) } : t
       ),
+    }));
+  },
+  saveSection(projectId: string, sec: Section) {
+    setState((s) => ({
+      ...s,
+      projects: s.projects.map((p) => {
+        if (p.id !== projectId) return p;
+        const list = p.sections || [];
+        return { ...p, sections: list.some((x) => x.id === sec.id) ? list.map((x) => (x.id === sec.id ? sec : x)) : [...list, sec] };
+      }),
+    }));
+  },
+  addSections(projectId: string, secs: Section[]) {
+    setState((s) => ({ ...s, projects: s.projects.map((p) => (p.id === projectId ? { ...p, sections: [...(p.sections || []), ...secs] } : p)) }));
+  },
+  deleteSection(projectId: string, sectionId: string) {
+    setState((s) => ({
+      ...s,
+      projects: s.projects.map((p) => (p.id === projectId ? { ...p, sections: (p.sections || []).filter((x) => x.id !== sectionId) } : p)),
+      tasks: s.tasks.map((t) => (t.sectionId === sectionId ? { ...t, sectionId: null } : t)),
     }));
   },
   saveProject(p: Project) {

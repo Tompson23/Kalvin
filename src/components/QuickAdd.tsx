@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowUp, Ban, Plus, SlidersHorizontal, Sun, Sunrise } from './icons';
-import { Area, GoalRole, Status } from '../types';
+import { Area, GoalRole, Status, Task } from '../types';
 import { actions, newTask } from '../store';
 import { addDays, todayKey } from '../date';
 import { haptic, nav } from '../ui';
@@ -17,8 +17,9 @@ const WHEN: { v: When; l: string; i: typeof Sun }[] = [
  * Enter = salvează cu contextul locului (proiect / obiectiv / status), butonul ⚙ = editorul complet.
  */
 export function QuickAdd({
-  area, projectId = null, goalId = null, goalRole, status, when: initialWhen = 'today', placeholder, toast = true,
+  area, projectId = null, goalId = null, goalRole, status, when: initialWhen = 'today', placeholder, toast = true, extra,
 }: {
+  extra?: Partial<Task>;
   area: Area;
   projectId?: string | null;
   goalId?: string | null;
@@ -31,7 +32,7 @@ export function QuickAdd({
   const [v, setV] = useState('');
   const [when, setWhen] = useState<When>(initialWhen);
   const date = when === 'today' ? todayKey() : when === 'tomorrow' ? addDays(todayKey(), 1) : null;
-  const ctx = () => ({ title: v.trim(), date, area, projectId, goalId, ...(goalRole ? { goalRole } : {}), ...(status ? { status } : {}) });
+  const ctx = () => ({ title: v.trim(), date, area, projectId, goalId, ...(goalRole ? { goalRole } : {}), ...(status ? { status } : {}), ...(extra || {}) });
   const W = WHEN.find((x) => x.v === when)!;
   return (
     <form

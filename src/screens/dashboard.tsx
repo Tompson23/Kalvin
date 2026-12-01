@@ -161,13 +161,17 @@ function AreaTask({ task, date, late, color, now, day }: { task: Task; date: str
   const sub = runningSub(task);
   const ms = trackedMs(task, now);
   const tdone = isDoneOn(task, date);
-  // subtaskurile relevante pentru zi: cele din ziua respectivă + cele fără dată (+ restante, azi)
-  const open = task.subtasks.filter((st) => !st.date || st.date === day || (day === todayKey() && st.date < day && !st.done) || st.timeLog?.some((e) => e.e === null));
+  // doar subtaskurile planificate în ziua selectată (+ restante dacă e azi, + cel care rulează)
+  const isTodayView = day === todayKey();
+  const dayAll = task.subtasks.filter((st) => st.date === day || (isTodayView && !!st.date && st.date < day && !st.done) || st.timeLog?.some((e) => e.e === null));
+  const open = dayAll;
   const subDone = task.subtasks.filter((st) => st.done).length;
+  const daySubDone = dayAll.filter((st) => st.done).length;
+  const undated = task.subtasks.filter((st) => !st.date && !st.done).length;
   const shown = open
     .slice()
     .sort((x, y) => Number(!!y.timeLog?.some((e) => e.e === null)) - Number(!!x.timeLog?.some((e) => e.e === null)) || Number(x.done) - Number(y.done) || (x.date || '9').localeCompare(y.date || '9'))
-    .slice(0, 4);
+    .slice(0, 8);
   const accent = project?.color || color;
   return (
     <div className={`atask ${running ? 'running' : ''} ${tdone ? 'tdone' : ''}`} style={{ ['--tc' as string]: accent }}>
@@ -201,9 +205,12 @@ function AreaTask({ task, date, late, color, now, day }: { task: Task; date: str
           {running ? <><span>{fmtSpan(ms, true)}</span><Pause size={11} fill="currentColor" /></> : <>{ms > 0 && <span>{fmtSpan(ms)}</span>}<Play size={11} fill="currentColor" /></>}
         </button>
       </div>
-      {task.subtasks.length > 0 && (
+      {task.subtasks.length > 0 && (dayAll.length > 0 || undated > 0) && (
         <div className="atask-subs">
-          <div className="atask-subbar"><span className="atask-track"><i style={{ width: `${(subDone / task.subtasks.length) * 100}%`, background: accent }} /></span><span>{subDone}/{task.subtasks.length} subtaskuri</span></div>
+          <div className="atask-subbar">
+            <span className="atask-track"><i style={{ width: `${dayAll.length ? (daySubDone / dayAll.length) * 100 : 0}%`, background: accent }} /></span>
+            <span>{dayAll.length ? `${daySubDone}/${dayAll.length} ${isTodayView ? 'azi' : 'în ziua asta'}` : 'nimic planificat în ziua asta'} · {subDone}/{task.subtasks.length} total{undated ? ` · ${undated} fără dată` : ''}</span>
+          </div>
           {shown.map((st) => (
             <SubtaskLine
               key={st.id}

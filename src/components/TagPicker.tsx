@@ -43,6 +43,25 @@ export function TagPicker({ value, onSelect }: { value: string | null; onSelect:
     haptic();
     onSelect(id);
   };
+  /** creează tagul imediat (Enter, butonul Adaugă sau ieșirea din câmp) */
+  const addRoot = (stay: boolean) => {
+    const name = newRoot.trim();
+    if (!name) return;
+    const exists = roots.find((r) => r.name.toLowerCase() === name.toLowerCase());
+    const id = exists?.id || uid();
+    if (!exists) actions.saveCategory({ id, name, color: COLORS[(roots.length * 3) % COLORS.length], icon: 'tag', parentId: null });
+    setNewRoot('');
+    if (!stay) pick(id);
+  };
+  const addChild = (parentId: string, n: number) => {
+    const name = newChild.trim();
+    if (!name) return;
+    const id = uid();
+    actions.saveCategory({ id, name, color: COLORS[(n + 3) % COLORS.length], icon: 'tag', parentId });
+    setNewChild('');
+    setAddingTo(null);
+    pick(id);
+  };
   return (
     <div className="tagpick">
       <button type="button" className={`tp-row ${value === null ? 'on' : ''}`} onClick={() => pick(null)}>
@@ -72,15 +91,12 @@ export function TagPicker({ value, onSelect }: { value: string | null; onSelect:
                 className="tp-add child"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (!newChild.trim()) return;
-                  const id = uid();
-                  actions.saveCategory({ id, name: newChild.trim(), color: COLORS[(kids.length + 3) % COLORS.length], icon: 'tag', parentId: r.id });
-                  setNewChild('');
-                  pick(id);
+                  addChild(r.id, kids.length);
                 }}
               >
                 <Plus size={15} />
-                <input autoFocus placeholder={`Subtag nou în ${r.name}…`} value={newChild} onChange={(e) => setNewChild(e.target.value)} onBlur={() => !newChild && setAddingTo(null)} />
+                <input autoFocus placeholder={`Subtag nou în ${r.name}…`} value={newChild} enterKeyHint="done" onChange={(e) => setNewChild(e.target.value)} onBlur={() => (newChild.trim() ? addChild(r.id, kids.length) : setAddingTo(null))} />
+                <button type="submit" className="tp-save" disabled={!newChild.trim()}>Adaugă</button>
               </form>
             ) : (
               <button type="button" className="tp-addbtn" onClick={() => { setAddingTo(r.id); setNewChild(''); }}>
@@ -94,15 +110,12 @@ export function TagPicker({ value, onSelect }: { value: string | null; onSelect:
         className="tp-add"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!newRoot.trim()) return;
-          const id = uid();
-          actions.saveCategory({ id, name: newRoot.trim(), color: COLORS[(roots.length * 3) % COLORS.length], icon: 'tag', parentId: null });
-          setNewRoot('');
-          pick(id);
+          addRoot(false);
         }}
       >
         <TagIcon size={16} />
-        <input placeholder="Tag nou (ex: Necesități, Social media)…" value={newRoot} onChange={(e) => setNewRoot(e.target.value)} />
+        <input placeholder="Tag nou (ex: Necesități, Social media)…" value={newRoot} enterKeyHint="done" onChange={(e) => setNewRoot(e.target.value)} onBlur={() => newRoot.trim() && addRoot(true)} />
+        <button type="submit" className="tp-save" disabled={!newRoot.trim()}>Adaugă</button>
       </form>
       {!roots.some((r) => r.name.toLowerCase() === 'social media') && (
         <button type="button" className="btn block" style={{ marginTop: 12 }} onClick={() => addSocialTemplate()}>
