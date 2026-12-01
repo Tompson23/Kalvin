@@ -15,7 +15,7 @@ import { TaskEditor } from './components/TaskEditor';
 import { GoalEditor, HabitEditor, ProjectEditor, SettingsSheet } from './components/Editors';
 import { AuthScreen, Splash } from './components/AuthScreen';
 import { Intro } from './components/Intro';
-import { THEMES } from './components/Editors';
+import { Onboarding } from './components/Onboarding';
 import { ProjectMark } from './components/ProjectMark';
 import { Avatar, SyncBadge } from './components/Avatar';
 import { TimerBar, useRunningTask } from './components/Timer';
@@ -314,38 +314,6 @@ function Sidebar() {
     </aside>
   );
 }
-
-function Onboarding() {
-  const user = useSession((s) => s.user);
-  const theme = useStore((s) => s.settings.theme);
-  const [name, setName] = useState(user?.name || '');
-  useEffect(() => {
-    if (user?.name) setName((n) => n || user.name!);
-  }, [user?.name]);
-  return (
-    <div className="onboard">
-      <div className="aurora"><i /><i /><i /></div>
-      <div className="onboard-inner">
-        <KalvinOrb state="happy" size={110} style={{ marginBottom: 26 }} />
-        <h1>{user?.name ? `Salut, ${user.name.split(' ')[0]}!` : 'Contul tău e gata'}</h1>
-        <p>Încă un pas: spune-ne cum să-ți spunem și alege stilul preferat. Le poți schimba oricând din Setări.</p>
-        <input className="input" placeholder="Numele tău" value={name} onChange={(e) => setName(e.target.value)} style={{ marginBottom: 14 }} />
-        <div className="theme-picker" style={{ marginBottom: 16 }}>
-          {THEMES.map((t) => (
-            <button key={t.id} className={`theme-opt ${theme === t.id ? 'on' : ''}`} onClick={() => actions.setTheme(t.id)}>
-              <span className={`theme-prev ${t.id}`}><i /><i /><i /></span>
-              <span><b>{t.name}</b><span className="tiny faint" style={{ display: 'block' }}>{t.desc}</span></span>
-            </button>
-          ))}
-        </div>
-        <button className="btn primary block" disabled={!name.trim()} onClick={() => actions.startEmpty(name.trim())}>
-          Hai să începem
-        </button>
-      </div>
-    </div>
-  );
-}
-
 
 /** Marchează automat obiectivele care ajung la 100% și sărbătorește */
 function GoalWatcher() {

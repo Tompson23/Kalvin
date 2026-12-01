@@ -160,6 +160,23 @@ export interface Habit {
 
 export type ThemeId = 'glass' | 'clean';
 
+/** Cum lucrează utilizatorul (ales la onboarding) */
+export type WorkMode = 'fixed' | 'split' | 'shifts' | 'flexible' | 'none';
+/** Pentru ce folosește aplicația mai mult */
+export type FocusMode = 'work' | 'personal' | 'both';
+export type PeakTime = 'morning' | 'afternoon' | 'evening' | 'varies';
+
+/** Profilul personal completat la onboarding — personalizează aplicația */
+export interface UserProfile {
+  workMode: WorkMode;
+  focus: FocusMode;
+  /** cazuri de folosire alese (ex: 'job', 'clients', 'study', 'fitness') */
+  uses: string[];
+  peak: PeakTime;
+  /** când a terminat onboarding-ul (timestamp) */
+  completedAt: number | null;
+}
+
 export interface Settings {
   name: string;
   theme: ThemeId;
@@ -171,6 +188,13 @@ export interface Settings {
   workEnd: string;
   /** zilele de lucru (0 = duminică) */
   workDays: number[];
+  /** pauză în mijlocul programului (program „cu pauză”) — Kalvin se odihnește atunci */
+  lunchStart: string | null;
+  lunchEnd: string | null;
+  /** profilul din onboarding */
+  profile: UserProfile;
+  /** pasul la care a rămas onboarding-ul (reluare după închidere) */
+  onboardStep: number;
   /** concediu până la (inclusiv) YYYY-MM-DD */
   vacationUntil: string | null;
   /** pauză activă până la (timestamp) */

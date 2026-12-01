@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { FolderSimple, Folder, Archive, ArrowRight, Ban, Briefcase, CalendarClock, Gauge, Check, Download, LogOut, Minus, Plus, Repeat2, RotateCcw, Target, Trash2, Upload, User, X } from './icons';
+import { FolderSimple, Folder, Archive, ArrowRight, Ban, Briefcase, CalendarClock, Gauge, Check, Download, LogOut, Minus, Plus, Repeat2, RotateCcw, Sparkles, Target, Trash2, Upload, User, X } from './icons';
 import { ThemeId } from '../types';
 import { useSession } from '../sync';
 import { authApi, cloudEnabled } from '../firebase';
@@ -468,6 +468,19 @@ export function SettingsSheet() {
             <span className="faint">–</span>
             <input type="time" className="bare" style={{ flex: '0 0 auto', color: 'var(--text-2)' }} value={settings.workEnd} onChange={(e) => e.target.value && actions.updateSettings({ workEnd: e.target.value })} />
           </div>
+          <div className="group-row">
+            <span className="grow">Pauză de masă</span>
+            {settings.lunchStart && settings.lunchEnd ? (
+              <>
+                <input type="time" className="bare" style={{ flex: '0 0 auto', color: 'var(--text-2)' }} value={settings.lunchStart} onChange={(e) => e.target.value && actions.updateSettings({ lunchStart: e.target.value })} />
+                <span className="faint">–</span>
+                <input type="time" className="bare" style={{ flex: '0 0 auto', color: 'var(--text-2)' }} value={settings.lunchEnd} onChange={(e) => e.target.value && actions.updateSettings({ lunchEnd: e.target.value })} />
+                <button type="button" className="faint" onClick={() => actions.updateSettings({ lunchStart: null, lunchEnd: null })} aria-label="Fără pauză"><X size={15} /></button>
+              </>
+            ) : (
+              <button type="button" className="chip" style={{ padding: '6px 10px' }} onClick={() => actions.updateSettings({ lunchStart: '12:00', lunchEnd: '13:00' })}>Adaugă</button>
+            )}
+          </div>
           <div className="group-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
             <span className="small muted">Zile de lucru (în rest Kalvin se odihnește)</span>
             <div className="wd-pick" style={{ marginTop: 6 }}>
@@ -591,6 +604,16 @@ export function SettingsSheet() {
             <input className="bare" placeholder="Tag nou (ex: Necesități, Social media)" value={newCat} onChange={(e) => setNewCat(e.target.value)} enterKeyHint="done" />
             {newCat.trim() && <button type="submit" className="tp-save">Adaugă</button>}
           </form>
+        </div>
+      </div>
+
+      <div className="field">
+        <label>Ghid</label>
+        <div className="group">
+          <button className="group-row" onClick={() => { nav.close(); actions.updateSettings({ onboarded: false, onboardStep: 0 }); }}>
+            <span className="lead" style={{ background: 'linear-gradient(135deg,#a78bfa,#7c3aed)' }}><Sparkles size={16} color="#fff" /></span>
+            <span className="grow">Refă configurarea și turul aplicației</span>
+          </button>
         </div>
       </div>
 

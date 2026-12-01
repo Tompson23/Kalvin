@@ -24,7 +24,7 @@ interface DraftRoutine {
   days: number[];
 }
 
-interface Template {
+export interface Template {
   key: string;
   label: string;
   icon: string;
@@ -38,7 +38,7 @@ interface Template {
   months: number;
 }
 
-const TEMPLATES: Template[] = [
+export const TEMPLATES: Template[] = [
   {
     key: 'income', label: 'Venit / vânzări', icon: 'wallet', color: '#10b981', area: 'work',
     title: 'Ajung la 10.000 lei venit lunar', description: 'Venit lunar recurent din clienți noi și existenți.',

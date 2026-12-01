@@ -19,7 +19,7 @@ function base(): AppState {
     goals: [],
     habits: [],
     categories: defaultCategories(),
-    settings: { name: 'Demo', onboarded: true, dayStart: 6, dayEnd: 24, theme: 'glass', workStart: '08:00', workEnd: '21:00', workDays: [0, 1, 2, 3, 4, 5, 6], vacationUntil: null, breakUntil: null, warnHours: 24, mascot: 'right' },
+    settings: { name: 'Demo', onboarded: true, dayStart: 6, dayEnd: 24, theme: 'glass', workStart: '08:00', workEnd: '21:00', workDays: [0, 1, 2, 3, 4, 5, 6], lunchStart: null, lunchEnd: null, profile: { workMode: 'flexible', focus: 'both', uses: [], peak: 'varies', completedAt: 1 }, onboardStep: 0, vacationUntil: null, breakUntil: null, warnHours: 24, mascot: 'right' },
   };
 }
 

@@ -2785,3 +2785,134 @@ button.area-more { display: block; text-align: left; }
 .hist-sub-title { font-size: 14.5px; color: var(--text-2); text-decoration: line-through; text-decoration-color: rgba(255,255,255,.25); }
 .hist-sub-meta { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--text-3); margin-top: 3px; }
 [data-theme='clean'] .hist-sub { background: #fff; }
+
+/* ═════════════════ Onboarding după cont (ob-) ═════════════════ */
+.ob { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--bg); }
+.ob > .aurora { position: absolute; }
+.ob-top { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; padding: calc(var(--safe-top) + 12px) 16px 10px; max-width: 640px; width: 100%; margin: 0 auto; }
+.ob-icon-btn { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--glass-2); border: 1px solid var(--line); color: var(--text); flex: 0 0 auto; }
+.ob-icon-btn.ghost, .ob-skip.ghost { visibility: hidden; }
+.ob-progress { flex: 1; display: flex; gap: 4px; }
+.ob-progress i { flex: 1; height: 4px; border-radius: 4px; background: var(--track); transition: background .3s; }
+.ob-progress i.done { background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.ob-progress i.on { background: var(--text); }
+.ob-skip { flex: 0 0 auto; min-width: 74px; text-align: right; color: var(--text-2); font-size: 14px; font-weight: 500; background: none; border: 0; padding: 8px 0; }
+.ob-body { position: relative; z-index: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.ob-inner { max-width: 560px; margin: 0 auto; padding: 18px 22px 28px; animation: obIn .45s cubic-bezier(.2, .9, .3, 1); }
+@keyframes obIn { from { opacity: 0; transform: translateY(14px); } }
+.ob-foot { position: relative; z-index: 2; padding: 12px 22px calc(var(--safe-bottom) + 16px); max-width: 560px; width: 100%; margin: 0 auto; }
+.ob-foot.inline { padding: 22px 0 4px; display: flex; flex-direction: column; gap: 8px; }
+.ob-foot.inline.row { flex-direction: row; }
+.ob-cta { height: 54px; font-size: 16px; font-weight: 650; gap: 8px; }
+.ghost-btn { background: none !important; border-color: transparent !important; color: var(--text-2); }
+
+.ob-head { margin-bottom: 22px; }
+.ob-eyebrow { font-size: 12px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+.ob-head h1, .ob-tour h1 { font-size: 30px; line-height: 1.08; letter-spacing: -0.03em; font-weight: 700; margin: 0 0 10px; }
+.ob-head p { color: var(--text-2); font-size: 16px; line-height: 1.45; margin: 0; }
+.ob-label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; margin: 22px 0 10px; color: var(--text); }
+.ob-label .faint { font-weight: 400; }
+.ob-num { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; background: var(--accent); color: #fff; flex: 0 0 auto; }
+.ob-input { height: 52px; font-size: 17px; }
+.ob-hint { color: var(--text-3); font-size: 13.5px; line-height: 1.45; margin: 12px 2px 0; }
+.ob-hint.tight { margin: -4px 2px 10px; }
+.ob-error { color: var(--bad); font-size: 13.5px; margin: 12px 2px 0; }
+.ob-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent); color: var(--text-2); font-size: 13.5px; line-height: 1.45; }
+.ob-note svg { flex: 0 0 auto; margin-top: 1px; color: var(--accent); }
+.ob-card { margin-top: 16px; padding: 16px; border-radius: 20px; background: var(--glass); border: 1px solid var(--line); }
+.ob-card-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; margin-bottom: 12px; }
+
+.ob-options { display: flex; flex-direction: column; gap: 10px; }
+.ob-opt { --oc: var(--accent); display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); color: var(--text); transition: border-color .2s, background .2s, transform .15s; }
+.ob-opt:active { transform: scale(.985); }
+.ob-opt b { display: block; font-size: 15.5px; font-weight: 600; }
+.ob-opt small { display: block; color: var(--text-2); font-size: 13px; margin-top: 2px; line-height: 1.35; }
+.ob-opt.on { border-color: var(--oc); background: color-mix(in srgb, var(--oc) 13%, transparent); }
+.ob-opt-ico { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--glass-2); flex: 0 0 auto; }
+.ob-opt-ico.tint, .ob-opt.on .ob-opt-ico { background: color-mix(in srgb, var(--oc) 22%, transparent); color: var(--oc); }
+.ob-radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-2); display: grid; place-items: center; flex: 0 0 auto; color: #fff; }
+.ob-opt.on .ob-radio { background: var(--oc); border-color: var(--oc); }
+.ob-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+
+.ob-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+.ob-times label { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 14px; background: var(--glass-2); border: 1px solid var(--line); }
+.ob-times span { font-size: 12px; color: var(--text-3); }
+.ob-times input, .ob-time { background: none; border: 0; color: var(--text); font: inherit; font-size: 18px; font-weight: 600; padding: 0; outline: none; color-scheme: inherit; }
+
+.ob-mood-stage { display: flex; align-items: center; gap: 18px; padding: 18px; border-radius: 22px; background: radial-gradient(120% 120% at 0% 50%, color-mix(in srgb, var(--kc) 16%, transparent), transparent 70%), var(--glass); border: 1px solid color-mix(in srgb, var(--kc) 30%, var(--line)); transition: background .5s, border-color .5s; }
+.ob-mood-stage .korb { flex: 0 0 auto; }
+.ob-mood-copy { animation: obIn .4s ease; min-width: 0; }
+.ob-mood-copy b { display: block; font-size: 17px; margin: 6px 0 4px; }
+.ob-mood-copy p { margin: 0; color: var(--text-2); font-size: 13.5px; line-height: 1.45; }
+.ob-mood-tag { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 650; color: var(--kc); background: color-mix(in srgb, var(--kc) 16%, transparent); }
+.ob-moods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.ob-moods button { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line); color: var(--text-2); font-size: 13px; font-weight: 550; }
+.ob-moods button.on { border-color: var(--kc); color: var(--text); background: color-mix(in srgb, var(--kc) 12%, transparent); }
+.ob-moods .korb { flex: 0 0 auto; }
+
+.ob-seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.ob-seg2 button { --oc: var(--accent); display: flex; align-items: center; justify-content: center; gap: 6px; height: 42px; border-radius: 13px; background: var(--glass); border: 1px solid var(--line); color: var(--text-2); font-weight: 550; }
+.ob-seg2 button.on { border-color: var(--oc); color: var(--text); background: color-mix(in srgb, var(--oc) 16%, transparent); }
+.ob-seg4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ob-seg4 button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line); color: var(--text); }
+.ob-seg4 small { color: var(--text-3); font-size: 11.5px; }
+.ob-seg4 button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+
+.ob-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.ob-li { padding: 10px 12px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); }
+.ob-li-title { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 500; padding: 4px 0; }
+.ob-share { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ob-task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.ob-area-pill { --oc: var(--accent); display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--oc); background: color-mix(in srgb, var(--oc) 14%, transparent); border: 1px solid color-mix(in srgb, var(--oc) 30%, transparent); }
+.ob-time { font-size: 14px; width: 92px; padding: 4px 8px; border-radius: 10px; background: var(--glass-2); border: 1px solid var(--line); }
+.ob-time:invalid, .ob-time[value=''] { color: var(--text-3); }
+.ob-check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-2); display: grid; place-items: center; flex: 0 0 auto; color: #fff; transition: all .2s; }
+
+.ob-demo-top { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
+.ob-demo-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 4px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font-size: 14.5px; }
+.ob-demo-row.on .ob-check { background: var(--good); border-color: var(--good); }
+.ob-demo-row.on .grow { color: var(--text-3); text-decoration: line-through; }
+.ob-imp { font-size: 11.5px; color: var(--text-3); white-space: nowrap; }
+.ob-steps3 { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.ob-steps3 > div { display: flex; gap: 12px; align-items: flex-start; color: var(--text-2); font-size: 14px; line-height: 1.45; }
+.ob-steps3 b { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--glass-2); border: 1px solid var(--line); font-size: 12px; color: var(--text); flex: 0 0 auto; }
+.ob-steps3 strong { color: var(--text); font-weight: 600; }
+.ob-goal-done { display: flex; align-items: center; gap: 12px; border-color: color-mix(in srgb, var(--hc) 40%, var(--line)); background: color-mix(in srgb, var(--hc) 10%, var(--glass)); }
+.ob-goal-done small { display: block; color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
+.ob-goal-ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--hc); color: #fff; flex: 0 0 auto; }
+
+.ob-habits { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+.ob-habit { --hc: var(--accent); position: relative; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); color: var(--text); font-size: 14px; font-weight: 550; text-align: left; }
+.ob-habit.on { border-color: var(--hc); background: color-mix(in srgb, var(--hc) 14%, transparent); }
+.ob-habit-ico { --hc: var(--accent); width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: var(--hc); background: color-mix(in srgb, var(--hc) 18%, transparent); flex: 0 0 auto; }
+.ob-habit-ico.sm { width: 28px; height: 28px; border-radius: 9px; }
+.ob-habit-ok { position: absolute; top: 7px; right: 7px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--hc); color: #fff; }
+.ob-stepper { display: flex; align-items: center; gap: 4px; background: var(--glass-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.ob-stepper button { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: none; border: 0; color: var(--text); }
+.ob-stepper span { font-size: 12.5px; font-weight: 600; min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.ob-tour { --tc: var(--accent); padding: 22px 20px; border-radius: 24px; background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 65%), var(--glass); border: 1px solid color-mix(in srgb, var(--tc) 28%, var(--line)); animation: obIn .4s ease; min-height: 330px; }
+.ob-tour-ico { width: 68px; height: 68px; border-radius: 20px; display: grid; place-items: center; color: var(--tc); background: color-mix(in srgb, var(--tc) 18%, transparent); margin-bottom: 18px; }
+.ob-tour ul { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.ob-tour li { display: flex; gap: 10px; align-items: flex-start; color: var(--text-2); font-size: 15px; line-height: 1.4; }
+.ob-tour li svg { color: var(--tc); flex: 0 0 auto; margin-top: 3px; }
+.ob-dots { display: flex; justify-content: center; gap: 6px; margin-top: 16px; }
+.ob-dots button { width: 7px; height: 7px; border-radius: 4px; background: var(--line-2); border: 0; padding: 0; transition: width .25s, background .25s; }
+.ob-dots button.on { width: 22px; background: var(--text); }
+
+.ob-recap { padding: 6px 14px; }
+.ob-recap-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ob-recap-row:last-child { border-bottom: 0; }
+.ob-recap-row small { display: block; color: var(--text-3); font-size: 12px; }
+.ob-recap-row b { display: block; font-weight: 600; font-size: 14.5px; margin-top: 1px; }
+.ob-recap-ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--glass-2); color: var(--accent); flex: 0 0 auto; }
+
+@media (min-width: 960px) {
+  .ob-inner { padding-top: 40px; }
+  .ob-head h1, .ob-tour h1 { font-size: 36px; }
+  .ob-habits { grid-template-columns: repeat(3, 1fr); }
+}
+[data-theme='clean'] .ob-opt, [data-theme='clean'] .ob-li, [data-theme='clean'] .ob-card, [data-theme='clean'] .ob-habit,
+[data-theme='clean'] .ob-seg2 button, [data-theme='clean'] .ob-seg4 button, [data-theme='clean'] .ob-moods button, [data-theme='clean'] .ob-times label { background: #fff; border-color: var(--line); }
+[data-theme='clean'] .ob-progress i.on { background: var(--text); }
+[data-theme='clean'] .ob-icon-btn { background: #fff; }

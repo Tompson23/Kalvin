@@ -128,12 +128,17 @@ export function workStatus(s: AppState, now: Date): WorkStatus {
   const dayForRule = overnight && m < end ? weekday(addDays(today, -1)) : now.getDay();
   const restDay = !days.includes(dayForRule);
   const inWindow = overnight ? m >= start || m < end : m >= start && m < end;
-  const inHours = inWindow && !restDay && !vacation;
+  // pauza din mijlocul programului (program „cu pauză”): Kalvin se odihnește și atunci
+  const ls = st.lunchStart ? timeToMin(st.lunchStart) : null;
+  const le = st.lunchEnd ? timeToMin(st.lunchEnd) : null;
+  const inLunch = ls !== null && le !== null && le > ls && m >= ls && m < le;
+  const inHours = inWindow && !restDay && !vacation && !inLunch;
   let minutesLeft: number | null = null;
   if (inHours) minutesLeft = overnight ? (m >= start ? 1440 - m + end : end - m) : end - m;
 
   let nextStart: string | null = null;
-  if (!inHours) {
+  if (inLunch && inWindow && !restDay && !vacation) nextStart = `azi la ${st.lunchEnd}`;
+  else if (!inHours) {
     for (let i = 0; i < 8; i++) {
       const k = addDays(today, i);
       if (st.vacationUntil && k <= st.vacationUntil) continue;

@@ -1,5 +1,5 @@
 import { useRef, useSyncExternalStore } from 'react';
-import { AppState, Category, Goal, Habit, Project, Section, Subtask, Task, ThemeId, TimeEntry } from './types';
+import { AppState, Category, Goal, Habit, Project, Section, Subtask, Task, ThemeId, TimeEntry, UserProfile } from './types';
 import { addDays, diffDays, todayKey } from './date';
 
 const BASE_KEY = 'kalvin.state.v1';
@@ -64,8 +64,21 @@ function emptyState(): AppState {
     goals: [],
     categories: defaultCategories(),
     habits: [],
-    settings: { name: '', onboarded: false, dayStart: 6, dayEnd: 24, theme: localTheme(), workStart: '08:00', workEnd: '21:00', workDays: [0, 1, 2, 3, 4, 5, 6], vacationUntil: null, breakUntil: null, warnHours: 24, mascot: 'right' },
+    settings: { name: '', onboarded: false, dayStart: 6, dayEnd: 24, theme: localTheme(), workStart: '08:00', workEnd: '21:00', workDays: [0, 1, 2, 3, 4, 5, 6], lunchStart: null, lunchEnd: null, profile: defaultProfile(), onboardStep: 0, vacationUntil: null, breakUntil: null, warnHours: 24, mascot: 'right' },
   };
+}
+
+export function defaultProfile(): UserProfile {
+  return { workMode: 'flexible', focus: 'both', uses: [], peak: 'varies', completedAt: null };
+}
+
+/** Zona implicită pentru taskuri noi, după ce a ales utilizatorul la onboarding */
+function defaultArea(): Task['area'] {
+  try {
+    return state?.settings?.profile?.focus === 'work' ? 'work' : 'personal';
+  } catch {
+    return 'personal';
+  }
 }
 
 export function newTask(p: Partial<Task> = {}): Task {
@@ -73,7 +86,7 @@ export function newTask(p: Partial<Task> = {}): Task {
     id: uid(),
     title: '',
     notes: '',
-    area: 'personal',
+    area: defaultArea(),
     projectId: null,
     goalId: null,
     categoryId: null,
@@ -161,7 +174,7 @@ function migrate(s: Partial<AppState>): AppState {
   return {
     ...base,
     ...s,
-    settings: { ...base.settings, ...(s.settings || {}) },
+    settings: { ...base.settings, ...(s.settings || {}), profile: { ...defaultProfile(), ...(s.settings?.profile || {}) } },
     tasks: (s.tasks || []).map((t) => newTask(t)),
     projects: (s.projects || []).map((p) => newProject(p)),
     goals: (s.goals || []).map((g) => normalizeGoal(g)),

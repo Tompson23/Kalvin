@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AppState, Task } from '../types';
-import { defaultCategories, newGoal, newTask } from '../store';
+import { defaultCategories, defaultProfile, newGoal, newTask } from '../store';
 import { addDays, toKey } from '../date';
 import { computeKalvin, dueAt, warnThresholdHours, workStatus } from './engine';
 import { resolveDisplay, shouldSwitch } from './state';
@@ -20,7 +20,7 @@ function state(p: Partial<AppState> = {}, settings: Partial<AppState['settings']
     ...p,
     settings: {
       name: 'T', onboarded: true, dayStart: 6, dayEnd: 24, theme: 'glass',
-      workStart: '09:00', workEnd: '18:00', workDays: [1, 2, 3, 4, 5], vacationUntil: null, breakUntil: null, warnHours: 24, mascot: 'right',
+      workStart: '09:00', workEnd: '18:00', workDays: [1, 2, 3, 4, 5], lunchStart: null as string | null, lunchEnd: null as string | null, profile: defaultProfile(), onboardStep: 0, vacationUntil: null, breakUntil: null, warnHours: 24, mascot: 'right',
       ...settings,
     },
   };
@@ -221,5 +221,16 @@ describe('timp pe subtaskuri', () => {
     });
     expect(trackedMs(t)).toBe(90 * 60000);
     expect(runningSub(t)).toBeNull();
+  });
+});
+
+describe('program cu pauză', () => {
+  it('în pauza de masă Kalvin nu e „în program” și știe când revine', () => {
+    const s = state({}, { lunchStart: '13:00', lunchEnd: '14:00' });
+    const w = workStatus(s, at(13, 30));
+    expect(w.inHours).toBe(false);
+    expect(w.nextStart).toBe('azi la 14:00');
+    expect(workStatus(s, at(14, 5)).inHours).toBe(true);
+    expect(workStatus(s, at(12, 55)).inHours).toBe(true);
   });
 });
