@@ -7,6 +7,8 @@ export interface Subtask {
   id: string;
   title: string;
   done: boolean;
+  /** termen opțional (YYYY-MM-DD) */
+  date?: string | null;
 }
 
 export interface Task {

@@ -9,7 +9,7 @@ export function PropRow({
 }: { icon: ReactNode; color: string; label: string; value?: ReactNode; onClick?: () => void; muted?: boolean; trailing?: ReactNode }) {
   return (
     <button type="button" className="prop-row" onClick={() => { haptic(); onClick?.(); }}>
-      <span className="prop-ico" style={{ background: color }}>{icon}</span>
+      <span className="prop-ico" style={{ ['--pc' as string]: baseColor(color) }}>{icon}</span>
       <span className="prop-label">{label}</span>
       <span className={`prop-value ${muted ? 'muted-v' : ''}`}>{value}</span>
       {trailing ?? (onClick && <ChevronRight size={16} className="prop-chev" />)}
@@ -130,4 +130,10 @@ export function QuickGrid<T>({ items, value, onSelect }: { items: { value: T; la
       ))}
     </div>
   );
+}
+
+/** Extrage culoarea de bază dintr-un gradient sau o întoarce ca atare */
+function baseColor(c: string) {
+  const m = c.match(/#[0-9a-fA-F]{6}/);
+  return m ? m[0] : c;
 }

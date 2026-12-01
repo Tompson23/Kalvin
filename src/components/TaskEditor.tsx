@@ -7,9 +7,10 @@ import { GoalRole, Impact, Priority, Repeat, Status, Task } from '../types';
 import { actions, AREA_COLOR, getState, uid, useStore } from '../store';
 import { IMPACT_LABEL, actionWeight, fmtClock, fmtSpan, goalStats, trackedMs } from '../logic';
 import { useNow } from './Timer';
+import { SubtaskLine } from './SubtaskLine';
 import { addDays, diffDays, fmtDuration, fmtShort, minToTime, relativeLabel, timeToMin, todayKey, weekday, WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT } from '../date';
 import { nav } from '../ui';
-import { Check, Segmented, Sheet } from './ui';
+import { Segmented, Sheet } from './ui';
 import { Icon } from './Icon';
 import { PRIO_COLOR } from './TaskRow';
 import { MiniCalendar, OptionList, PropGroup, PropRow, QuickGrid, SubPage } from './forms';
@@ -542,17 +543,14 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
 
       <PropGroup title={`Subtaskuri${t.subtasks.length ? ` · ${subDone}/${t.subtasks.length}` : ''}`}>
         {t.subtasks.map((s) => (
-          <div className="subtask" key={s.id}>
-            <Check on={s.done} size={22} color={accent} onToggle={() => up({ subtasks: t.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })} />
-            <input
-              value={s.title}
-              style={{ textDecoration: s.done ? 'line-through' : undefined, color: s.done ? 'var(--text-3)' : undefined }}
-              onChange={(e) => up({ subtasks: t.subtasks.map((x) => (x.id === s.id ? { ...x, title: e.target.value } : x)) })}
-            />
-            <button type="button" className="faint" onClick={() => up({ subtasks: t.subtasks.filter((x) => x.id !== s.id) })} aria-label="Șterge pasul">
-              <X size={16} />
-            </button>
-          </div>
+          <SubtaskLine
+            key={s.id}
+            st={s}
+            color={accent}
+            onToggle={() => up({ subtasks: t.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })}
+            onChange={(p) => up({ subtasks: t.subtasks.map((x) => (x.id === s.id ? { ...x, ...p } : x)) })}
+            onDelete={() => up({ subtasks: t.subtasks.filter((x) => x.id !== s.id) })}
+          />
         ))}
         <form
           className="subtask"

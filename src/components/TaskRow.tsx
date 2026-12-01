@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { CalendarArrowUp, CalendarRange, Clock, Flag, ListChecks, Plus, Repeat, Trash2, AlignLeft, Timer } from './icons';
+import { Ban, CalendarBlank, PencilSimple, SlidersHorizontal, Sun, Sunrise, CalendarArrowUp, CalendarRange, Clock, Flag, ListChecks, Plus, Repeat, Trash2, AlignLeft, Timer } from './icons';
 import { Task } from '../types';
 import { actions, AREA_COLOR, useStore } from '../store';
 import { fmtSpan, goalStats, isDoneOn, lastDay, spanInfo, trackedMs } from '../logic';
 import { TimerButton } from './Timer';
+import { SubtaskLine } from './SubtaskLine';
 import { addDays, fmtDuration, relativeLabel, todayKey } from '../date';
 import { haptic, nav } from '../ui';
 import { Check } from './ui';
@@ -58,6 +59,7 @@ export function TaskRow({
   const subDone = task.subtasks.filter((s) => s.done).length;
   const span = spanInfo(task, date);
   const [showSubs, setShowSubs] = useState(false);
+  const [quick, setQuick] = useState(false);
   const [newSub, setNewSub] = useState('');
   const today = todayKey();
   const overdue = task.repeat === 'none' && task.date && lastDay(task) < today && !done;
@@ -211,16 +213,35 @@ export function TaskRow({
           )}
         </div>
         <PrioFlag p={task.priority} />
+        {!compact && (
+          <button
+            type="button"
+            className={`mini-edit row-edit ${quick ? 'on' : ''}`}
+            aria-label="Editare rapidă"
+            onClick={(e) => {
+              e.stopPropagation();
+              haptic();
+              setQuick(!quick);
+            }}
+          >
+            <PencilSimple size={15} />
+          </button>
+        )}
         <TimerButton task={task} date={date} />
       </div>
     </div>
+    {quick && <QuickEditPanel task={task} color={color} onClose={() => setQuick(false)} />}
     {showSubs && (
       <div className="subs-panel" style={{ ['--sc' as string]: color }}>
         {task.subtasks.map((st) => (
-          <div key={st.id} className={`subs-item ${st.done ? 'done' : ''}`}>
-            <Check on={st.done} size={20} color={color} onToggle={() => actions.toggleSubtask(task.id, st.id)} />
-            <span className="grow">{st.title}</span>
-          </div>
+          <SubtaskLine
+            key={st.id}
+            st={st}
+            color={color}
+            onToggle={() => actions.toggleSubtask(task.id, st.id)}
+            onChange={(p) => actions.updateSubtask(task.id, st.id, p)}
+            onDelete={() => actions.deleteSubtask(task.id, st.id)}
+          />
         ))}
         <form
           className="subs-add"
@@ -238,12 +259,64 @@ export function TaskRow({
             onChange={(e) => setNewSub(e.target.value)}
             onBlur={() => { if (!newSub.trim() && task.subtasks.length === 0) setShowSubs(false); }}
             onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setShowSubs(false); } }}
-            placeholder="Adaugă subtask… (Enter pentru următorul)"
+            placeholder="Adaugă subtask…"
             enterKeyHint="enter"
           />
         </form>
       </div>
     )}
+    </div>
+  );
+}
+
+/** Editare rapidă sub task: titlu, dată, prioritate — fără să deschizi editorul complet */
+function QuickEditPanel({ task, color, onClose }: { task: Task; color: string; onClose: () => void }) {
+  const [title, setTitle] = useState(task.title);
+  const today = todayKey();
+  const tomorrow = addDays(today, 1);
+  const saveTitle = () => {
+    if (title.trim() && title.trim() !== task.title) actions.patchTask(task.id, { title: title.trim() });
+  };
+  const setDate = (d: string | null) => {
+    if (task.repeat !== 'none') actions.patchTask(task.id, { date: d || today });
+    else actions.moveTask(task.id, d);
+  };
+  const custom = task.date && task.date !== today && task.date !== tomorrow;
+  return (
+    <div className="quick-edit" style={{ ['--sc' as string]: color }}>
+      <input
+        className="qe-title"
+        value={title}
+        autoFocus
+        onChange={(e) => setTitle(e.target.value)}
+        onBlur={saveTitle}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') { saveTitle(); onClose(); }
+          if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
+        }}
+      />
+      <div className="qe-row">
+        <button type="button" className={`stl-chip ${task.date === today ? 'on' : ''}`} onClick={() => setDate(today)}><Sun size={13} /> Azi</button>
+        <button type="button" className={`stl-chip ${task.date === tomorrow ? 'on' : ''}`} onClick={() => setDate(tomorrow)}><Sunrise size={13} /> Mâine</button>
+        <label className={`stl-chip ${custom ? 'on' : ''}`}>
+          <CalendarBlank size={13} /> {custom ? relativeLabel(task.date) : 'Dată'}
+          <input type="date" value={task.date || ''} onChange={(e) => setDate(e.target.value || null)} />
+        </label>
+        {task.repeat === 'none' && <button type="button" className={`stl-chip ${!task.date ? 'on' : ''}`} onClick={() => setDate(null)}><Ban size={13} /> Fără</button>}
+      </div>
+      <div className="qe-row">
+        <span className="qe-l">Prioritate</span>
+        {[0, 1, 2, 3].map((p) => (
+          <button key={p} type="button" className={`qe-prio ${task.priority === p ? 'on' : ''}`} style={{ ['--pc' as string]: p ? PRIO_COLOR[p] : 'var(--text-3)' }} onClick={() => actions.patchTask(task.id, { priority: p as Task['priority'] })}>
+            {p ? <Flag size={13} fill={PRIO_COLOR[p]} /> : '—'}
+          </button>
+        ))}
+        <span className="grow" />
+        <button type="button" className="stl-chip" onClick={() => { saveTitle(); onClose(); nav.open({ kind: 'task', task, isNew: false }); }}>
+          <SlidersHorizontal size={13} /> Editor complet
+        </button>
+        <button type="button" className="stl-chip on" onClick={() => { saveTitle(); onClose(); }}>Gata</button>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useRef, useSyncExternalStore } from 'react';
-import { AppState, Category, Goal, Habit, Project, Task, ThemeId, TimeEntry } from './types';
+import { AppState, Category, Goal, Habit, Project, Subtask, Task, ThemeId, TimeEntry } from './types';
 import { addDays, diffDays, todayKey } from './date';
 
 const BASE_KEY = 'kalvin.state.v1';
@@ -351,6 +351,19 @@ export const actions = {
   },
   addSubtask(taskId: string, title: string) {
     setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === taskId ? { ...t, subtasks: [...t.subtasks, { id: uid(), title, done: false }] } : t)) }));
+  },
+  updateSubtask(taskId: string, subId: string, patch: Partial<Subtask>) {
+    setState((s) => ({
+      ...s,
+      tasks: s.tasks.map((t) => (t.id === taskId ? { ...t, subtasks: t.subtasks.map((st) => (st.id === subId ? { ...st, ...patch } : st)) } : t)),
+    }));
+  },
+  deleteSubtask(taskId: string, subId: string) {
+    setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === taskId ? { ...t, subtasks: t.subtasks.filter((st) => st.id !== subId) } : t)) }));
+  },
+  /** editare rapidă a unui task (titlu, dată, prioritate) */
+  patchTask(id: string, patch: Partial<Task>) {
+    setState((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) }));
   },
   toggleSubtask(taskId: string, subId: string) {
     setState((s) => ({
