@@ -42,17 +42,9 @@ export function isStandalone() {
   );
 }
 
-function isMobile() {
-  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-}
-
 async function socialSignIn(provider: GoogleAuthProvider | OAuthProvider) {
   if (!auth) throw new Error('cloud-disabled');
-  // În aplicația instalată pe iPhone ferestrele popup nu se întorc în aplicație → folosim redirect.
-  if (isStandalone() || isMobile()) {
-    await signInWithRedirect(auth, provider);
-    return;
-  }
+  // Popup funcționează și cu blocarea storage-ului terț din Safari (redirectul nu, când domeniile diferă).
   try {
     await signInWithPopup(auth, provider);
   } catch (e) {
@@ -91,6 +83,9 @@ export const authApi = {
   },
   async signOut() {
     if (auth) await signOut(auth);
+  },
+  current() {
+    return auth?.currentUser || null;
   },
   onChange(cb: (u: User | null) => void) {
     if (!auth) return () => {};

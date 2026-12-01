@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { BarChart3, CalendarDays, FolderKanban, Inbox, Plus, Settings2, Sun, Target } from 'lucide-react';
 import { actions, getState, hasContent, newTask, useStore } from './store';
 import { haptic, nav, Tab, useUI } from './ui';
-import { useSession } from './sync';
+import { retrySync, useSession } from './sync';
+import { authApi } from './firebase';
 import { Today } from './screens/Today';
 import { Calendar } from './screens/Calendar';
 import { InboxScreen, ProjectDetail, Projects } from './screens/Projects';
@@ -37,14 +38,43 @@ export default function App() {
   useTheme();
   const status = useSession((s) => s.status);
   const sync = useSession((s) => s.sync);
+  const dbError = useSession((s) => s.dbError);
   const onboarded = useStore((s) => s.settings.onboarded);
   const empty = useStore((s) => !hasContent(s));
 
   if (status === 'loading') return <Shell><Splash /></Shell>;
   if (status === 'signedOut') return <Shell><SignedOut /></Shell>;
   // conectat, dar datele din cloud încă se încarcă pe un dispozitiv nou
+  if (status === 'signedIn' && dbError && empty && !onboarded) return <Shell><DbError message={dbError} /></Shell>;
   if (status === 'signedIn' && sync === 'loading' && empty && !onboarded) return <Shell><Splash /></Shell>;
   return <Main />;
+}
+
+function DbError({ message }: { message: string }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="splash" style={{ padding: 28, textAlign: 'center' }}>
+      <div className="logo-orb" />
+      <div style={{ maxWidth: 360 }}>
+        <h2 style={{ margin: '0 0 8px', color: 'var(--text)' }}>Conexiune la date eșuată</h2>
+        <p className="muted" style={{ margin: 0, lineHeight: 1.45 }}>{message}</p>
+      </div>
+      <div className="col" style={{ gap: 10, width: '100%', maxWidth: 320 }}>
+        <button
+          className="btn primary block"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            retrySync();
+            setTimeout(() => setBusy(false), 3000);
+          }}
+        >
+          Reîncearcă
+        </button>
+        <button className="btn block" onClick={() => authApi.signOut()}>Deconectare</button>
+      </div>
+    </div>
+  );
 }
 
 function SignedOut() {

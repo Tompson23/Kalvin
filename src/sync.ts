@@ -18,9 +18,11 @@ interface Session {
   user: { uid: string; email: string | null; name: string | null; photo: string | null; provider: string } | null;
   sync: SyncStatus;
   error: string | null;
+  /** problemă cu baza de date (ex. Firestore necreat / reguli greșite) */
+  dbError: string | null;
 }
 
-let session: Session = { status: cloudEnabled ? 'loading' : 'signedOut', user: null, sync: 'idle', error: null };
+let session: Session = { status: cloudEnabled ? 'loading' : 'signedOut', user: null, sync: 'idle', error: null, dbError: null };
 const ls = new Set<() => void>();
 function setSession(p: Partial<Session>) {
   session = { ...session, ...p };
@@ -121,17 +123,29 @@ async function startSync(user: User) {
   stopSync();
   currentUid = user.uid;
   switchUser(user.uid); // afișează instant cache-ul local al acestui cont
-  setSession({ sync: 'loading' });
+  setSession({ sync: 'loading', dbError: null });
 
   // Prima conectare: dacă în cloud nu există nimic, urcăm datele locale (mod fără cont) sau pornim onboarding
   let cloudEmpty = false;
   try {
-    const probe = await Promise.all(
-      (['tasks', 'projects', 'goals', 'habits'] as const).map((c) => getDocsFromServer(query(collection(db!, 'users', user.uid, c), limit(1))))
+    const probe = await withTimeout(
+      Promise.all(
+        (['tasks', 'projects', 'goals', 'habits'] as const).map((c) => getDocsFromServer(query(collection(db!, 'users', user.uid, c), limit(1))))
+      ),
+      12000
     );
     cloudEmpty = probe.every((s) => s.empty);
-  } catch {
-    cloudEmpty = false; // offline — lucrăm din cache
+  } catch (e) {
+    if (currentUid !== user.uid) return;
+    const code = (e as { code?: string }).code;
+    if (!navigator.onLine || code === 'unavailable') {
+      cloudEmpty = false; // offline — lucrăm din cache și sincronizăm la reconectare
+      setSession({ sync: 'offline' });
+    } else {
+      console.error('Kalvin: baza de date nu răspunde', e);
+      setSession({ sync: 'error', dbError: dbErrorMessage(code) });
+      return;
+    }
   }
   if (currentUid !== user.uid) return;
 
@@ -172,7 +186,7 @@ async function startSync(user: User) {
         },
         (err) => {
           console.error(err);
-          setSession({ sync: 'error', error: 'Acces refuzat la date — verifică regulile Firestore.' });
+          setSession({ sync: 'error', dbError: dbErrorMessage(err.code) });
         }
       )
     );
@@ -209,6 +223,33 @@ function applyRemote(fn: (s: AppState) => AppState) {
   if (flushQueued) void flush();
   setRemoteState(fn);
   lastSynced = getState();
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(Object.assign(new Error('timeout'), { code: 'timeout' })), ms);
+    p.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      }
+    );
+  });
+}
+
+function dbErrorMessage(code?: string) {
+  if (code === 'permission-denied') return 'Accesul la date e refuzat. Verifică regulile Firestore (tabul Rules).';
+  return 'Nu mă pot conecta la baza de date. Verifică dacă Firestore Database e creat în proiectul Firebase.';
+}
+
+/** Reîncearcă sincronizarea fără deconectare */
+export function retrySync() {
+  const u = authApi.current();
+  if (u) void startSync(u);
 }
 
 /* ───────── Bootstrap ───────── */
