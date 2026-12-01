@@ -390,11 +390,27 @@ export const actions = {
     const map = new Map<string, string>();
     for (const g of s.goals) if (g.projectId && s.projects.some((p) => p.id === g.projectId)) map.set(g.id, g.projectId);
     for (const p of s.projects) if (p.goalId && !map.has(p.goalId) && s.goals.some((g) => g.id === p.goalId)) map.set(p.goalId, p.id);
+    // obiectivele fără proiect: găsim un proiect cu nume asemănător sau creăm automat unul
+    const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const created: Project[] = [];
+    for (const g of s.goals) {
+      if (map.has(g.id) || g.archived) continue;
+      if (!s.tasks.some((t) => t.goalId === g.id)) continue;
+      const gt = norm(g.title);
+      const match = s.projects.find((p) => !p.archived && norm(p.name).length >= 3 && (gt.includes(norm(p.name)) || norm(p.name).includes(gt)));
+      if (match) map.set(g.id, match.id);
+      else {
+        const np = newProject({ name: g.title, area: g.area, color: g.color, icon: g.icon || 'target', goalId: g.id, description: 'Creat automat din obiectiv — acțiunile obiectivului apar aici.' });
+        created.push(np);
+        map.set(g.id, np.id);
+      }
+    }
     const needTasks = s.tasks.some((t) => t.goalId && !t.projectId && map.has(t.goalId));
     const needGoals = s.goals.some((g) => map.has(g.id) && g.projectId !== map.get(g.id));
-    if (!needTasks && !needGoals) return;
+    if (!needTasks && !needGoals && !created.length) return;
     setState((st) => ({
       ...st,
+      projects: created.length ? [...st.projects, ...created] : st.projects,
       goals: st.goals.map((g) => (map.has(g.id) && g.projectId !== map.get(g.id) ? { ...g, projectId: map.get(g.id)! } : g)),
       tasks: st.tasks.map((t) => (t.goalId && !t.projectId && map.has(t.goalId) ? { ...t, projectId: map.get(t.goalId)! } : t)),
     }));

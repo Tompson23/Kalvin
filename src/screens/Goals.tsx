@@ -126,7 +126,7 @@ function GoalCard({ g }: { g: Goal }) {
 export function GoalDetail({ id }: { id: string }) {
   const s = useStore((s) => s);
   const g = s.goals.find((x) => x.id === id);
-  const [showDone, setShowDone] = useState(false);
+  const [showDone, setShowDone] = useState(true);
   const [logOpen, setLogOpen] = useState(false);
   const live = !!g && !g.achievedAt && fromStart(g) >= 0;
   const now = useNow(live, 1000);
@@ -307,9 +307,10 @@ export function GoalDetail({ id }: { id: string }) {
           {doneActions.length > 0 && (
             <>
               <div className="section-title">
-                <span>Finalizate · {doneActions.length}</span>
+                <span>Realizate · {doneActions.length}</span>
                 <button onClick={() => setShowDone(!showDone)}>{showDone ? 'Ascunde' : 'Arată'}</button>
               </div>
+              {showDone && <p className="tiny faint" style={{ margin: '-4px 6px 8px' }}>Bifat din greșeală? Apasă pe bifă ca să debifezi, sau pe task ca să-l editezi.</p>}
               {showDone && <div className="task-list">{doneActions.map((a) => <TaskRow key={a.task.id} task={a.task} date={a.task.date} showDate />)}</div>}
             </>
           )}
