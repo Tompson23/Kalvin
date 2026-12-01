@@ -4,7 +4,9 @@ import App from './App';
 import './styles.css';
 import './kalvin/kalvin.css';
 import { initSession } from './sync';
+import { initInstall } from './install';
 
+initInstall();
 initSession();
 document.documentElement.dataset.theme = (() => { try { return localStorage.getItem('kalvin.theme') || 'glass'; } catch { return 'glass'; } })();
 

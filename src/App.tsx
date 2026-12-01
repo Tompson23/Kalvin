@@ -162,6 +162,18 @@ function Main() {
   }, [confetti]);
   const route = stack[stack.length - 1];
 
+  // scurtăturile aplicației instalate (click dreapta pe iconiță / apăsare lungă): Task nou, Calendar
+  useEffect(() => {
+    if (!onboarded) return;
+    const q = new URLSearchParams(location.search);
+    const action = q.get('action');
+    const t = q.get('tab') as Tab | null;
+    if (!action && !t) return;
+    if (t && TABS.some((x) => x.id === t)) nav.tab(t);
+    if (action === 'new-task') quickAdd();
+    history.replaceState(null, '', location.pathname);
+  }, [onboarded]);
+
   // scurtături desktop: N = task nou, 1-5 = taburi, Esc = închide
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

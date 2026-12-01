@@ -2916,3 +2916,31 @@ button.area-more { display: block; text-align: left; }
 [data-theme='clean'] .ob-seg2 button, [data-theme='clean'] .ob-seg4 button, [data-theme='clean'] .ob-moods button, [data-theme='clean'] .ob-times label { background: #fff; border-color: var(--line); }
 [data-theme='clean'] .ob-progress i.on { background: var(--text); }
 [data-theme='clean'] .ob-icon-btn { background: #fff; }
+
+/* ═════════════════ Descarcă aplicația (Setări) ═════════════════ */
+.inst { padding: 16px; border-radius: 20px; background: radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%), var(--glass); border: 1px solid var(--line); }
+.inst-top { display: flex; gap: 12px; align-items: center; }
+.inst-top b { display: block; font-size: 16px; }
+.inst-top small { display: block; color: var(--text-2); font-size: 13px; line-height: 1.4; margin-top: 2px; }
+.inst-ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; flex: 0 0 auto; color: #fff; background: linear-gradient(135deg, #8b7bff, #6d28d9); }
+.inst-ico.ok { background: linear-gradient(135deg, #34d399, #059669); }
+.inst-cta { margin-top: 14px; height: 50px; gap: 8px; font-weight: 650; }
+.inst-hint { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--glass-2); font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
+.inst-hint b { color: var(--text); }
+.inst-hint ol { margin: 8px 0 0; padding-left: 18px; }
+.inst-hint li { margin: 3px 0; }
+.inst-sync { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.inst-sync svg { flex: 0 0 auto; margin-top: 2px; color: var(--good); }
+.inst-sub { margin: 16px 0 6px; font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+.inst-plat { border-top: 1px solid var(--line); }
+.inst-plat-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 2px; background: none; border: 0; color: var(--text); text-align: left; }
+.inst-plat-head b { display: block; font-size: 14.5px; font-weight: 600; }
+.inst-plat-head small { display: block; font-size: 12.5px; color: var(--text-3); }
+.inst-here { font-size: 11px; font-weight: 650; padding: 3px 8px; border-radius: 999px; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); white-space: nowrap; }
+.inst-caret { transition: transform .2s; color: var(--text-3); }
+.inst-plat.open .inst-caret { transform: rotate(180deg); }
+.inst-steps { list-style: none; margin: 0 0 12px; padding: 0 2px; display: flex; flex-direction: column; gap: 7px; }
+.inst-steps li { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; line-height: 1.4; color: var(--text-2); }
+.inst-steps svg { flex: 0 0 auto; margin-top: 3px; color: var(--accent); }
+.inst-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--text-3); }
+[data-theme='clean'] .inst { background: radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%), #fff; }

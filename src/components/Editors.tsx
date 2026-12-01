@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { InstallCard } from './InstallCard';
 import { FolderSimple, Folder, Archive, ArrowRight, Ban, Briefcase, CalendarClock, Gauge, Check, Download, LogOut, Minus, Plus, Repeat2, RotateCcw, Sparkles, Target, Trash2, Upload, User, X } from './icons';
 import { ThemeId } from '../types';
 import { useSession } from '../sync';
@@ -438,6 +439,7 @@ export function SettingsSheet() {
   return (
     <Sheet title="Setări" onClose={nav.close} closeLabel="Închide" onDone={() => { actions.updateSettings({ name: name.trim() }); nav.close(); }}>
       <AccountCard />
+      <InstallCard />
 
       <div className="field">
         <label>Temă</label>
