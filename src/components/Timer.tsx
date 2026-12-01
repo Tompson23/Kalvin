@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Pause, Play, Square } from './icons';
 import { Task } from '../types';
 import { actions, AREA_COLOR, useStore } from '../store';
-import { fmtClock, fmtSpan, isDoneOn, runningEntry, trackedMs } from '../logic';
+import { fmtClock, fmtSpan, isDoneOn, isRunning, runningEntry, runningSub, trackedMs } from '../logic';
 import { todayKey } from '../date';
 import { haptic, nav } from '../ui';
 
@@ -19,7 +19,7 @@ export function useNow(active: boolean, every = 1000) {
 }
 
 export function useRunningTask(): Task | null {
-  return useStore((s) => s.tasks.find((t) => t.timeLog.some((e) => e.e === null)) || null);
+  return useStore((s) => s.tasks.find((t) => isRunning(t)) || null);
 }
 
 /** Buton ▶ / ■ pe rândul unui task */
@@ -62,13 +62,14 @@ export function TimerBar() {
   const project = useStore((s) => (task?.projectId ? s.projects.find((p) => p.id === task.projectId) : undefined));
   if (!task) return null;
   const entry = runningEntry(task)!;
+  const sub = runningSub(task);
   const color = project?.color || AREA_COLOR[task.area];
   return (
     <div className="timer-bar" style={{ ['--tc' as string]: color }}>
       <button type="button" className="tbar-main" onClick={() => nav.open({ kind: 'task', task, isNew: false })}>
         <span className="tbar-dot" />
         <span className="grow" style={{ minWidth: 0 }}>
-          <span className="tbar-title">{task.title}</span>
+          <span className="tbar-title">{sub ? <><span className="tbar-parent">{task.title} ›</span> {sub.title}</> : task.title}</span>
           <span className="tbar-sub">Sesiune {fmtClock(now - entry.s)} · total {fmtSpan(trackedMs(task, now))}</span>
         </span>
         <span className="tbar-clock">{fmtClock(now - entry.s)}</span>

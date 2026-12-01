@@ -4,7 +4,7 @@
  */
 import { AppState, Task } from '../types';
 import { addDays, fmtShort, fromKey, timeToMin, toKey, weekday } from '../date';
-import { lastDay, goalStats, isDoneOn, occurrencesOn, occursOn, overdue, trackedInRange, dayStats } from '../logic';
+import { allEntries, runningEntry, lastDay, goalStats, isDoneOn, occurrencesOn, occursOn, overdue, trackedInRange, dayStats } from '../logic';
 
 export type MoodState = 'normal' | 'angry' | 'processing' | 'happy' | 'attention' | 'sleeping';
 
@@ -165,7 +165,7 @@ export function warnThresholdHours(t: Task, base: number): number {
 
 const isImportant = (t: Task) => t.priority >= 2 || (t.goalRole === 'action' && t.impact === 3);
 
-const started = (t: Task) => t.status === 'doing' || t.timeLog.length > 0;
+const started = (t: Task) => t.status === 'doing' || allEntries(t).length > 0;
 
 function plural(n: number, one: string, many: string) {
   return n === 1 ? `1 ${one}` : `${n} ${many}`;
@@ -351,7 +351,7 @@ export function computeKalvin(s: AppState, now: Date, opts: { processing?: boole
     const next = remainingOcc
       .slice()
       .sort((a, b) => (b.task.priority - a.task.priority) || ((a.task.time ? timeToMin(a.task.time) : 9999) - (b.task.time ? timeToMin(b.task.time) : 9999)))[0];
-    if (next && !next.task.timeLog.some((e) => e.e === null)) add({ id: 'start-' + next.task.id, kind: 'start-timer', label: `Începe „${next.task.title}”`, hint: 'următorul pas recomandat', taskId: next.task.id });
+    if (next && !runningEntry(next.task)) add({ id: 'start-' + next.task.id, kind: 'start-timer', label: `Începe „${next.task.title}”`, hint: 'următorul pas recomandat', taskId: next.task.id });
     if (state === 'happy') add({ id: 'break', kind: 'take-break', label: 'Ia o pauză de 15 minute', minutes: 15 });
     if (noWork) add({ id: 'add', kind: 'add-task', label: 'Planifică ziua', hint: 'adaugă primul task' });
   }

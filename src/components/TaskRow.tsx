@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Ban, CalendarBlank, PencilSimple, SlidersHorizontal, Sun, Sunrise, CalendarArrowUp, CalendarRange, Clock, Flag, ListChecks, Plus, Repeat, Trash2, AlignLeft, Timer } from './icons';
 import { Task } from '../types';
 import { actions, AREA_COLOR, useStore } from '../store';
-import { fmtSpan, goalStats, isDoneOn, lastDay, spanInfo, trackedMs } from '../logic';
+import { fmtSpan, goalStats, isDoneOn, isRunning, lastDay, spanInfo, trackedMs } from '../logic';
 import { TimerButton } from './Timer';
 import { SubtaskLine } from './SubtaskLine';
 import { addDays, fmtDuration, relativeLabel, todayKey } from '../date';
@@ -198,7 +198,7 @@ export function TaskRow({
                   <AlignLeft size={11} />
                 </span>
               )}
-              {task.timeLog.length > 0 && !task.timeLog.some((e) => e.e === null) && (
+              {trackedMs(task) > 0 && !isRunning(task) && (
                 <span>
                   <Timer size={11} /> {fmtSpan(trackedMs(task))}
                 </span>
@@ -237,6 +237,7 @@ export function TaskRow({
           <SubtaskLine
             key={st.id}
             st={st}
+            taskId={task.id}
             color={color}
             onToggle={() => actions.toggleSubtask(task.id, st.id)}
             onChange={(p) => actions.updateSubtask(task.id, st.id, p)}

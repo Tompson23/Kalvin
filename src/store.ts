@@ -101,6 +101,20 @@ function stopLog(log: TimeEntry[], now = Date.now()): TimeEntry[] {
   return log.some((e) => e.e === null) ? log.map((e) => (e.e === null ? { ...e, e: Math.max(now, e.s + 1000) } : e)) : log;
 }
 
+function hasRunning(t: Task) {
+  return t.timeLog.some((e) => e.e === null) || t.subtasks.some((st) => st.timeLog?.some((e) => e.e === null));
+}
+
+/** Oprește orice sesiune deschisă pe task și pe subtaskurile lui */
+function stopAll(t: Task, now = Date.now()): Task {
+  if (!hasRunning(t)) return t;
+  return {
+    ...t,
+    timeLog: stopLog(t.timeLog, now),
+    subtasks: t.subtasks.map((st) => (st.timeLog?.some((e) => e.e === null) ? { ...st, timeLog: stopLog(st.timeLog, now) } : st)),
+  };
+}
+
 export function newProject(p: Partial<Project> = {}): Project {
   return { id: uid(), name: '', description: '', area: 'work', color: COLORS[0], icon: 'folder', image: null, goalId: null, archived: false, createdAt: Date.now(), ...p };
 }
@@ -267,31 +281,61 @@ export const actions = {
       ...s,
       tasks: s.tasks.map((t) => {
         if (t.id !== id) return t;
-        const stopped = stopLog(t.timeLog);
+        const st = stopAll(t);
         if (t.repeat !== 'none' && date) {
           const done = t.doneDates.includes(date);
-          return { ...t, timeLog: stopped, doneDates: done ? t.doneDates.filter((d) => d !== date) : [...t.doneDates, date] };
+          return { ...st, doneDates: done ? t.doneDates.filter((d) => d !== date) : [...t.doneDates, date] };
         }
         const done = t.status === 'done';
-        return { ...t, timeLog: stopped, status: done ? 'todo' : 'done', completedAt: done ? null : Date.now() };
+        return { ...st, status: done ? 'todo' : 'done', completedAt: done ? null : Date.now() };
       }),
     }));
   },
-  /** Pornește cronometrul pe un task (oprește orice alt cronometru activ) */
-  startTimer(id: string) {
+  /** Pornește cronometrul pe un task sau pe un subtask (oprește orice alt cronometru activ) */
+  startTimer(id: string, subId: string | null = null) {
     const now = Date.now();
     setState((s) => ({
       ...s,
       tasks: s.tasks.map((t) => {
         if (t.id === id) {
-          return {
-            ...t,
-            timeLog: [...stopLog(t.timeLog, now), { s: now, e: null }],
-            status: t.repeat === 'none' && t.status === 'todo' ? 'doing' : t.status,
-          };
+          const stopped = stopAll(t, now);
+          const status = t.repeat === 'none' && t.status === 'todo' ? 'doing' : t.status;
+          if (subId) {
+            return {
+              ...stopped,
+              status,
+              subtasks: stopped.subtasks.map((st) => (st.id === subId ? { ...st, timeLog: [...(st.timeLog || []), { s: now, e: null }] } : st)),
+            };
+          }
+          return { ...stopped, status, timeLog: [...stopped.timeLog, { s: now, e: null }] };
         }
-        return t.timeLog.some((e) => e.e === null) ? { ...t, timeLog: stopLog(t.timeLog, now) } : t;
+        return hasRunning(t) ? stopAll(t, now) : t;
       }),
+    }));
+  },
+  /** Mută o sesiune de timp între task și subtaskurile lui (from/to: null = taskul) */
+  moveTimeEntry(taskId: string, from: string | null, index: number, to: string | null) {
+    setState((s) => ({
+      ...s,
+      tasks: s.tasks.map((t) => {
+        if (t.id !== taskId || from === to) return t;
+        const srcLog = from ? t.subtasks.find((x) => x.id === from)?.timeLog || [] : t.timeLog;
+        const entry = srcLog[index];
+        if (!entry) return t;
+        let next: Task = from
+          ? { ...t, subtasks: t.subtasks.map((x) => (x.id === from ? { ...x, timeLog: (x.timeLog || []).filter((_, i) => i !== index) } : x)) }
+          : { ...t, timeLog: t.timeLog.filter((_, i) => i !== index) };
+        next = to
+          ? { ...next, subtasks: next.subtasks.map((x) => (x.id === to ? { ...x, timeLog: [...(x.timeLog || []), entry].sort((a, b) => a.s - b.s) } : x)) }
+          : { ...next, timeLog: [...next.timeLog, entry].sort((a, b) => a.s - b.s) };
+        return next;
+      }),
+    }));
+  },
+  removeSubTimeEntry(taskId: string, subId: string, index: number) {
+    setState((s) => ({
+      ...s,
+      tasks: s.tasks.map((t) => (t.id === taskId ? { ...t, subtasks: t.subtasks.map((x) => (x.id === subId ? { ...x, timeLog: (x.timeLog || []).filter((_, i) => i !== index) } : x)) } : t)),
     }));
   },
   /** Oprește cronometrul; opțional bifează taskul (pentru recurente: data dată) */
@@ -301,7 +345,7 @@ export const actions = {
       ...s,
       tasks: s.tasks.map((t) => {
         if (t.id !== id) return t;
-        const next = { ...t, timeLog: stopLog(t.timeLog, now) };
+        const next = stopAll(t, now);
         if (!complete) return next;
         if (t.repeat !== 'none') {
           const d = date || todayKey();
@@ -369,7 +413,7 @@ export const actions = {
     setState((s) => ({
       ...s,
       tasks: s.tasks.map((t) =>
-        t.id === taskId ? { ...t, subtasks: t.subtasks.map((st) => (st.id === subId ? { ...st, done: !st.done } : st)) } : t
+        t.id === taskId ? { ...t, subtasks: t.subtasks.map((st) => (st.id === subId ? { ...st, done: !st.done, timeLog: st.timeLog ? stopLog(st.timeLog) : st.timeLog } : st)) } : t
       ),
     }));
   },

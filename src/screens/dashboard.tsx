@@ -3,9 +3,10 @@ import { useMemo, useState } from 'react';
 import {
   Briefcase, CalendarClock, CaretDown, Check, Fire, FolderSimple, Pause, Play, Plus, Rows, SkipForward, Sparkle, Target, Timer, TrendDown, TrendUp, User, ArrowCounterClockwise,
 } from '../components/icons';
-import { Area } from '../types';
+import { Area, Task } from '../types';
+import { SubtaskLine } from '../components/SubtaskLine';
 import { actions, AREA_COLOR, AREA_LABEL, newGoal, newTask, useStore } from '../store';
-import { Scope, fmtSpan, goalStats, isDoneOn, occurrencesOn, overdue, scopeTasks, seriesFor, trackedInRange } from '../logic';
+import { Scope, fmtSpan, goalStats, isDoneOn, isRunning, occurrencesOn, overdue, runningSub, scopeTasks, seriesFor, trackedInRange, trackedMs } from '../logic';
 import { addDays, fmtShort, fromKey, todayKey, WEEKDAYS_SHORT } from '../date';
 import { haptic, nav } from '../ui';
 import { Check as CheckBox, Ring, shade } from '../components/ui';
@@ -75,16 +76,32 @@ export function QuickActions() {
 /* ═════════ Work / Personal ═════════ */
 export function AreaSplit({ today }: { today: string }) {
   const s = useStore((s) => s);
+  const anyRunning = s.tasks.some((t) => isRunning(t));
+  const now = useNow(anyRunning);
   return (
     <div className="area-split">
       {(['work', 'personal'] as Area[]).map((a) => {
         const occ = occurrencesOn(s.tasks, today, a);
         const done = occ.filter((o) => o.done).length;
         const late = overdue(s.tasks, today, a);
-        const open = [...late.map((t) => ({ task: t, date: t.date, late: true })), ...occ.filter((o) => !o.done).map((o) => ({ task: o.task, date: today, late: false }))];
+        // ce e de lucru: rulează acum → restante → azi → taskuri cu subtaskuri programate azi/restante
+        const seen = new Set<string>();
+        const items: { task: Task; date: string | null; late: boolean }[] = [];
+        const push = (task: Task, date: string | null, l: boolean) => {
+          if (seen.has(task.id)) return;
+          seen.add(task.id);
+          items.push({ task, date, late: l });
+        };
+        s.tasks.filter((t) => t.area === a && isRunning(t)).forEach((t) => push(t, t.repeat === 'none' ? t.date : today, false));
+        late.forEach((t) => push(t, t.date, true));
+        occ.filter((o) => !o.done).forEach((o) => push(o.task, today, false));
+        s.tasks
+          .filter((t) => t.area === a && !isDoneOn(t, t.repeat === 'none' ? t.date : today) && t.subtasks.some((st) => !st.done && st.date && st.date <= today))
+          .forEach((t) => push(t, t.repeat === 'none' ? t.date : today, false));
         const projects = s.projects.filter((p) => p.area === a && !p.archived).length;
         const goals = s.goals.filter((g) => g.area === a && !g.archived && !g.achievedAt).length;
         const pct = occ.length ? Math.round((done / occ.length) * 100) : 0;
+        const focus = trackedInRange(s.tasks.filter((t) => t.area === a), today, today, 'all', now);
         const c = AREA_COLOR[a];
         return (
           <div key={a} className="area-card" style={{ ['--ac' as string]: c }}>
@@ -92,20 +109,14 @@ export function AreaSplit({ today }: { today: string }) {
               <span className="area-ico">{a === 'work' ? <Briefcase size={18} /> : <User size={18} />}</span>
               <div className="grow">
                 <b>{AREA_LABEL[a]}</b>
-                <small>{done}/{occ.length} azi{late.length ? ` · ${late.length} restante` : ''}</small>
+                <small>{done}/{occ.length} azi{late.length ? ` · ${late.length} restante` : ''}{focus > 0 ? ` · ${fmtSpan(focus)} lucrat` : ''}</small>
               </div>
               <Ring value={pct} size={42} stroke={4} color={c}><span className="tiny">{pct}%</span></Ring>
             </div>
             <div className="area-list">
-              {open.slice(0, 4).map(({ task, date, late: l }) => (
-                <div key={task.id} className="area-item" onClick={() => nav.open({ kind: 'task', task, isNew: false })}>
-                  <CheckBox on={isDoneOn(task, date)} size={20} color={c} onToggle={() => actions.toggleTask(task.id, date)} />
-                  <span className="grow ellipsis">{task.title}</span>
-                  {l ? <small className="bad">restant</small> : task.time ? <small>{task.time}</small> : null}
-                </div>
-              ))}
-              {open.length === 0 && <div className="area-empty">{occ.length ? 'Totul bifat ✓' : 'Nimic planificat azi'}</div>}
-              {open.length > 4 && <div className="area-more">+{open.length - 4} în listă</div>}
+              {items.slice(0, 5).map(({ task, date, late: l }) => <AreaTask key={task.id} task={task} date={date} late={l} color={c} now={now} />)}
+              {items.length === 0 && <div className="area-empty">{occ.length ? 'Totul bifat ✓' : 'Nimic planificat azi'}</div>}
+              {items.length > 5 && <div className="area-more">+{items.length - 5} în listă</div>}
             </div>
             <div className="area-foot">
               <span><FolderSimple size={13} /> {projects} proiecte</span>
@@ -115,6 +126,74 @@ export function AreaSplit({ today }: { today: string }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Un task în cardul Work/Personal: proiect, titlu, timp, subtaskurile deschise */
+function AreaTask({ task, date, late, color, now }: { task: Task; date: string | null; late: boolean; color: string; now: number }) {
+  const project = useStore((s) => (task.projectId ? s.projects.find((p) => p.id === task.projectId) : undefined));
+  const goal = useStore((s) => (task.goalId ? s.goals.find((g) => g.id === task.goalId) : undefined));
+  const running = isRunning(task);
+  const sub = runningSub(task);
+  const ms = trackedMs(task, now);
+  const open = task.subtasks.filter((st) => !st.done || st.timeLog?.some((e) => e.e === null));
+  const subDone = task.subtasks.filter((st) => st.done).length;
+  const shown = open
+    .slice()
+    .sort((x, y) => Number(!!y.timeLog?.some((e) => e.e === null)) - Number(!!x.timeLog?.some((e) => e.e === null)) || (x.date || '9').localeCompare(y.date || '9'))
+    .slice(0, 3);
+  const accent = project?.color || color;
+  return (
+    <div className={`atask ${running ? 'running' : ''}`} style={{ ['--tc' as string]: accent }}>
+      <div className="atask-top" onClick={() => nav.open({ kind: 'task', task, isNew: false })}>
+        <CheckBox on={isDoneOn(task, date)} size={21} color={accent} onToggle={() => actions.toggleTask(task.id, date)} />
+        <div className="grow" style={{ minWidth: 0 }}>
+          <div className="atask-ctx">
+            {project ? (
+              <span className="atask-proj"><ProjectMark p={project} size={14} /> {project.name}</span>
+            ) : goal ? (
+              <span className="atask-proj" style={{ color: goal.color }}><Icon name={goal.icon} size={12} /> {goal.title}</span>
+            ) : (
+              <span className="atask-proj faint">Fără proiect</span>
+            )}
+            {late && <span className="atask-late">restant</span>}
+            {!late && task.time && <span className="atask-time">{task.time}</span>}
+          </div>
+          <div className="atask-title ellipsis">{task.title}</div>
+          {running && <div className="atask-now">● Lucrezi acum{sub ? ` la „${sub.title}”` : ''}</div>}
+        </div>
+        <button
+          type="button"
+          className={`atask-timer ${running ? 'on' : ''}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            haptic(12);
+            running ? actions.stopTimer(task.id) : actions.startTimer(task.id);
+          }}
+          aria-label={running ? 'Oprește' : 'Pornește cronometrul'}
+        >
+          {running ? <><span>{fmtSpan(ms, true)}</span><Pause size={11} fill="currentColor" /></> : <>{ms > 0 && <span>{fmtSpan(ms)}</span>}<Play size={11} fill="currentColor" /></>}
+        </button>
+      </div>
+      {task.subtasks.length > 0 && (
+        <div className="atask-subs">
+          <div className="atask-subbar"><span className="atask-track"><i style={{ width: `${(subDone / task.subtasks.length) * 100}%`, background: accent }} /></span><span>{subDone}/{task.subtasks.length} subtaskuri</span></div>
+          {shown.map((st) => (
+            <SubtaskLine
+              key={st.id}
+              st={st}
+              taskId={task.id}
+              color={accent}
+              editable={false}
+              onToggle={() => actions.toggleSubtask(task.id, st.id)}
+              onChange={(p) => actions.updateSubtask(task.id, st.id, p)}
+              onDelete={() => actions.deleteSubtask(task.id, st.id)}
+            />
+          ))}
+          {open.length > shown.length && <div className="area-more" style={{ paddingLeft: 30 }}>+{open.length - shown.length} subtaskuri</div>}
+        </div>
+      )}
     </div>
   );
 }

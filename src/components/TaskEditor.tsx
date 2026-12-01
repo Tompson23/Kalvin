@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Ban, Briefcase, Calendar, CalendarDays, CalendarRange, CircleDot, Clock, Flag, Folder, ListChecks, Plus, Repeat as RepeatIcon,
-  Sun, Sunrise, Tag, Target, Trash2, User, X, Sofa, TrendingUp, Timer, Play, Square,
+  Sun, Sunrise, Tag, Target, Trash2, User, X, Sofa, TrendingUp, Timer, Play, Square, ArrowRight,
 } from './icons';
 import { GoalRole, Impact, Priority, Repeat, Status, Task } from '../types';
 import { actions, AREA_COLOR, getState, uid, useStore } from '../store';
-import { IMPACT_LABEL, actionWeight, fmtClock, fmtSpan, goalStats, trackedMs } from '../logic';
+import { IMPACT_LABEL, actionWeight, allEntries, fmtClock, fmtSpan, goalStats, logMs, runningEntry, trackedMs } from '../logic';
 import { useNow } from './Timer';
 import { SubtaskLine } from './SubtaskLine';
 import { addDays, diffDays, fmtDuration, fmtShort, minToTime, relativeLabel, timeToMin, todayKey, weekday, WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT } from '../date';
@@ -52,7 +52,7 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
   const goal = goals.find((g) => g.id === (t.goalId || project?.goalId));
   const goalColor = goal?.color || 'var(--accent)';
   const liveTask = useStore((s) => s.tasks.find((x) => x.id === t.id));
-  const nowTick = useNow(!!liveTask?.timeLog.some((e) => e.e === null));
+  const nowTick = useNow(!!liveTask && !!runningEntry(liveTask));
   // ponderea estimată a acestui task în obiectiv (cu valorile din editor)
   const shareInfo = useStore((s) => {
     if (!goal || t.goalRole !== 'action') return 0;
@@ -75,7 +75,13 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
     if (final.status !== 'done') final.completedAt = null;
     // sesiunile de cronometru se iau din starea curentă (pot fi pornite/oprite cât editorul e deschis)
     const live = getState().tasks.find((x) => x.id === final.id);
-    if (live) final.timeLog = live.timeLog;
+    if (live) {
+      final.timeLog = live.timeLog;
+      final.subtasks = final.subtasks.map((st) => {
+        const ls = live.subtasks.find((x) => x.id === st.id);
+        return ls?.timeLog ? { ...st, timeLog: ls.timeLog } : st;
+      });
+    }
     actions.saveTask(final);
     nav.toast(isNew ? 'Task adăugat ✓' : 'Salvat');
   };
@@ -313,7 +319,11 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
       );
     } else if (page === 'track') {
       const lt = liveTask || t;
-      const running = lt.timeLog.some((e) => e.e === null);
+      const running = !!runningEntry(lt);
+      const sessions = [
+        ...lt.timeLog.map((e, i) => ({ e, i, sub: null as null | (typeof lt.subtasks)[number] })),
+        ...lt.subtasks.flatMap((x) => (x.timeLog || []).map((e, i) => ({ e, i, sub: x }))),
+      ].sort((a, b) => b.e.s - a.e.s);
       content = (
         <>
           <div className="track-hero">
@@ -347,23 +357,59 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
               </div>
             </>
           )}
-          {lt.timeLog.length > 0 && (
+          {sessions.length > 0 && (
             <>
-              <div className="prop-group-title" style={{ marginTop: 18 }}>Sesiuni · {lt.timeLog.length}</div>
+              <div className="prop-group-title" style={{ marginTop: 18 }}>Sesiuni · {sessions.length}</div>
               <div className="prop-group">
-                {lt.timeLog.map((e, i) => (
-                  <div className="opt-row" key={i}>
-                    <span className="grow">
-                      <span className="opt-label">{fmtSession(e.s)}</span>
-                      <span className="opt-hint">{e.e ? fmtSpan(e.e - e.s, true) : 'în desfășurare…'}</span>
+                {sessions.map(({ e, i, sub }) => (
+                  <div className="opt-row session-row" key={`${sub?.id || 't'}-${i}`}>
+                    <span className="grow" style={{ minWidth: 0 }}>
+                      <span className="opt-label">{fmtSession(e.s)} · {e.e ? fmtSpan(e.e - e.s, true) : 'în desfășurare…'}</span>
+                      <span className="opt-hint ellipsis">{sub ? `Subtask: ${sub.title}` : 'Pe task (general)'}</span>
                     </span>
+                    {e.e && lt.subtasks.length > 0 && (
+                      <label className="move-sel" title="Mută sesiunea">
+                        <select
+                          value={sub?.id || ''}
+                          onChange={(ev) => {
+                            const to = ev.target.value || null;
+                            actions.moveTimeEntry(t.id, sub?.id || null, i, to);
+                            nav.toast(to ? 'Timp mutat pe subtask ✓' : 'Timp mutat pe task ✓');
+                          }}
+                        >
+                          <option value="">Pe task</option>
+                          {lt.subtasks.map((x) => <option key={x.id} value={x.id}>↳ {x.title}</option>)}
+                        </select>
+                        <ArrowRight size={13} />
+                      </label>
+                    )}
                     {e.e && (
-                      <button type="button" className="faint" aria-label="Șterge sesiunea" onClick={() => actions.removeTimeEntry(t.id, i)}>
+                      <button type="button" className="faint" aria-label="Șterge sesiunea" onClick={() => (sub ? actions.removeSubTimeEntry(t.id, sub.id, i) : actions.removeTimeEntry(t.id, i))}>
                         <X size={16} />
                       </button>
                     )}
                   </div>
-                )).reverse()}
+                ))}
+              </div>
+              {lt.subtasks.length > 0 && <p className="tiny faint" style={{ margin: '8px 6px 0' }}>Alege din listă subtaskul pe care ai lucrat efectiv — timpul taskului rămâne suma tuturor.</p>}
+            </>
+          )}
+          {lt.subtasks.some((x) => (x.timeLog || []).length) && (
+            <>
+              <div className="prop-group-title" style={{ marginTop: 18 }}>Pe subtaskuri</div>
+              <div className="prop-group">
+                {lt.subtasks.filter((x) => (x.timeLog || []).length).map((x) => (
+                  <div className="opt-row" key={x.id}>
+                    <span className="grow opt-label">↳ {x.title}</span>
+                    <span className="opt-hint">{fmtSpan(logMs(x.timeLog, nowTick))}</span>
+                  </div>
+                ))}
+                {lt.timeLog.length > 0 && (
+                  <div className="opt-row">
+                    <span className="grow opt-label">Direct pe task</span>
+                    <span className="opt-hint">{fmtSpan(logMs(lt.timeLog, nowTick))}</span>
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -535,8 +581,8 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
           icon={<Timer size={16} />}
           color="linear-gradient(135deg,#ff5b8a,#e11d48)"
           label="Cronometru"
-          value={(liveTask || t).timeLog.length ? <>{fmtSpan(trackedMs(liveTask || t, nowTick))}{t.estimate ? <span className="faint"> / ~{fmtDuration(t.estimate)}</span> : null}</> : t.estimate ? `~${fmtDuration(t.estimate)} estimat` : 'Nepornit'}
-          muted={!(liveTask || t).timeLog.length}
+          value={allEntries(liveTask || t).length ? <>{fmtSpan(trackedMs(liveTask || t, nowTick))}{t.estimate ? <span className="faint"> / ~{fmtDuration(t.estimate)}</span> : null}</> : t.estimate ? `~${fmtDuration(t.estimate)} estimat` : 'Nepornit'}
+          muted={!allEntries(liveTask || t).length}
           onClick={() => setPage('track')}
         />
       </PropGroup>
@@ -546,6 +592,7 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
           <SubtaskLine
             key={s.id}
             st={s}
+            taskId={isNew ? undefined : t.id}
             color={accent}
             onToggle={() => up({ subtasks: t.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })}
             onChange={(p) => up({ subtasks: t.subtasks.map((x) => (x.id === s.id ? { ...x, ...p } : x)) })}

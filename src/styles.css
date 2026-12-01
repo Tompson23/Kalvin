@@ -2634,3 +2634,40 @@ kbd {
 [data-theme='clean'] .quick-edit { background: #fafbfc; border-color: var(--line); }
 [data-theme='clean'] .qe-title, [data-theme='clean'] .stl-input { background: #fff; }
 @media (hover: hover) { .task .row-edit { opacity: 0; } .task:hover .row-edit, .row-edit.on { opacity: 1; } }
+.tbar-parent { opacity: .6; font-weight: 500; }
+.stl-timer { display: inline-flex; align-items: center; gap: 4px; height: 26px; min-width: 26px; padding: 0 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-3); background: rgba(255,255,255,.05); border: 1px solid var(--line); flex-shrink: 0; justify-content: center; }
+.stl-timer.on { color: #fff; background: linear-gradient(135deg, #ff5b8a, #e11d48); border-color: transparent; box-shadow: 0 4px 12px -4px #ff5b8a; }
+[data-theme='clean'] .stl-timer:not(.on) { background: #f4f5f7; }
+.move-sel { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); flex-shrink: 0; }
+.move-sel select { appearance: none; -webkit-appearance: none; background: none; border: 0; color: inherit; font-size: 12px !important; font-weight: 600; outline: none; max-width: 110px; text-overflow: ellipsis; }
+.session-row { gap: 8px; }
+
+/* ═════════════════ Dashboard: carduri Work / Personal detaliate ═════════════════ */
+.area-list { gap: 8px; }
+.atask { border-radius: 16px; padding: 10px 10px 8px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); transition: border-color .2s, box-shadow .2s; }
+.atask + .atask { border-top: 1px solid rgba(255,255,255,.06); }
+.atask.running { border-color: color-mix(in srgb, #ff5b8a 45%, transparent); box-shadow: 0 10px 26px -18px #ff5b8a; }
+.atask-top { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.atask-top .check { margin-top: 2px; }
+.atask-ctx { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-3); font-weight: 600; min-width: 0; }
+.atask-proj { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: color-mix(in srgb, var(--tc) 70%, white); }
+.atask-proj .pmark, .atask-proj .badge { border-radius: 4px !important; box-shadow: none; }
+.atask-late { color: var(--bad); }
+.atask-time { font-variant-numeric: tabular-nums; }
+.atask-title { font-size: 15px; font-weight: 600; margin-top: 2px; }
+.atask-now { font-size: 12px; color: #ff7aa0; font-weight: 600; margin-top: 3px; }
+.atask-timer { display: inline-flex; align-items: center; gap: 4px; height: 28px; min-width: 28px; padding: 0 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; justify-content: center; font-variant-numeric: tabular-nums; color: var(--text-2); background: rgba(255,255,255,.06); border: 1px solid var(--line); flex-shrink: 0; }
+.atask-timer.on { color: #fff; background: linear-gradient(135deg, #ff5b8a, #e11d48); border-color: transparent; }
+.atask-subs { margin: 8px 0 0 31px; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--tc) 40%, transparent); }
+.atask-subbar { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.atask-subbar i { display: block; height: 3px; border-radius: 3px; flex: 0 0 auto; width: 0; max-width: 120px; }
+.atask-subbar::before { content: ''; }
+.atask-subbar span { font-size: 11px; color: var(--text-3); font-weight: 600; }
+.atask-subs .stl { padding: 2px 0; }
+.atask-subs .stl-title { font-size: 13.5px; }
+.area-item { display: none; }
+[data-theme='clean'] .atask { background: #fafbfc; border-color: var(--line); }
+[data-theme='clean'] .atask-timer:not(.on) { background: #f1f2f5; }
+[data-theme='clean'] .atask-proj { color: color-mix(in srgb, var(--tc) 75%, #000); }
+.atask-track { width: 70px; height: 3px; border-radius: 3px; background: var(--track); overflow: hidden; display: block; }
+.atask-track i { display: block; height: 100%; border-radius: 3px; max-width: none; }

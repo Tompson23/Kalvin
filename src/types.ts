@@ -9,6 +9,8 @@ export interface Subtask {
   done: boolean;
   /** termen opțional (YYYY-MM-DD) */
   date?: string | null;
+  /** sesiuni cronometrate pe acest subtask */
+  timeLog?: TimeEntry[];
 }
 
 export interface Task {

@@ -1,4 +1,4 @@
-import { AppState, AreaFilter, Goal, Habit, Project, Task } from './types';
+import { AppState, AreaFilter, Goal, Habit, Project, Subtask, Task, TimeEntry } from './types';
 import { addDays, diffDays, fromKey, range, timeToMin, todayKey, weekday } from './date';
 
 /* ───────── Occurrences ───────── */
@@ -155,14 +155,36 @@ export function metricCurrent(g: Goal): number | null {
   return m.log.length ? m.log[m.log.length - 1].value : m.start;
 }
 
-export function trackedMs(t: Task, now = Date.now()): number {
+/** Toate sesiunile unui task: ale lui + ale subtaskurilor */
+export function allEntries(t: Task): TimeEntry[] {
+  const out = [...t.timeLog];
+  for (const st of t.subtasks) if (st.timeLog) out.push(...st.timeLog);
+  return out;
+}
+
+export function logMs(log: TimeEntry[] | undefined, now = Date.now()): number {
   let ms = 0;
-  for (const e of t.timeLog) ms += (e.e ?? now) - e.s;
+  for (const e of log || []) ms += (e.e ?? now) - e.s;
   return ms;
 }
 
+/** Timpul total al taskului = timp direct + suma subtaskurilor */
+export function trackedMs(t: Task, now = Date.now()): number {
+  return logMs(allEntries(t), now);
+}
+
+/** Sesiunea în desfășurare (pe task sau pe un subtask) */
 export function runningEntry(t: Task) {
-  return t.timeLog.find((e) => e.e === null) || null;
+  return allEntries(t).find((e) => e.e === null) || null;
+}
+
+/** Subtaskul care rulează acum, dacă e cazul */
+export function runningSub(t: Task): Subtask | null {
+  return t.subtasks.find((st) => st.timeLog?.some((e) => e.e === null)) || null;
+}
+
+export function isRunning(t: Task) {
+  return !!runningEntry(t);
 }
 
 export interface GoalAction {
@@ -423,7 +445,7 @@ export function trackedInRange(tasks: Task[], from: string, to: string, f: AreaF
   let ms = 0;
   for (const t of tasks) {
     if (!matchesArea(t.area, f)) continue;
-    for (const e of t.timeLog) {
+    for (const e of allEntries(t)) {
       const s0 = Math.max(e.s, a);
       const e0 = Math.min(e.e ?? now, b);
       if (e0 > s0) ms += e0 - s0;

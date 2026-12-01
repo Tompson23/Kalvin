@@ -208,3 +208,18 @@ describe('taskuri pe mai multe zile', () => {
     expect(computeKalvin(state({ tasks: [t] }), NOW).state).not.toBe('angry');
   });
 });
+
+describe('timp pe subtaskuri', () => {
+  it('timpul taskului = timp direct + suma subtaskurilor', async () => {
+    const { trackedMs, runningSub } = await import('../logic');
+    const t = task({
+      timeLog: [{ s: 0, e: 10 * 60000 }],
+      subtasks: [
+        { id: 'a', title: 'A', done: false, timeLog: [{ s: 0, e: 60 * 60000 }] },
+        { id: 'b', title: 'B', done: false, timeLog: [{ s: 0, e: 20 * 60000 }] },
+      ],
+    });
+    expect(trackedMs(t)).toBe(90 * 60000);
+    expect(runningSub(t)).toBeNull();
+  });
+});
