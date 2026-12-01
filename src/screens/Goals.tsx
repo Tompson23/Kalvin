@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Archive, CalendarClock, Check, ChevronLeft, Clock, Flag, Gauge, Hourglass, MoreHorizontal, Plus, Repeat, Target, Timer, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
+import { Archive, CalendarClock, Check, ChevronLeft, Clock, Flag, Gauge, Hourglass, MoreHorizontal, Plus, Repeat, Target, Timer, TrendingDown, TrendingUp, Trophy } from '../components/icons';
 import { AreaFilter, Goal } from '../types';
 import { actions, AREA_LABEL, newGoal, newTask, useStore } from '../store';
 import { IMPACT_LABEL, fmtSpan, goalProgress, goalStats, matchesArea, metricCurrent, projectProgress } from '../logic';
@@ -7,9 +7,10 @@ import { fmtShort, plural, todayKey } from '../date';
 import { useNow } from '../components/Timer';
 import { fmtNum } from '../components/GoalWizard';
 import { haptic, nav } from '../ui';
-import { Badge, Empty, PBar, Ring, Sheet, alpha, shade } from '../components/ui';
+import { Empty, PBar, Ring, Sheet, alpha, shade } from '../components/ui';
 import { TaskRow } from '../components/TaskRow';
 import { Icon } from '../components/Icon';
+import { ProjectMark } from '../components/ProjectMark';
 import { AreaChips } from './Today';
 import { InlineAdd } from './Projects';
 
@@ -154,7 +155,7 @@ export function GoalDetail({ id }: { id: string }) {
             style={{
               ['--hc' as string]: g.color,
               textAlign: 'center',
-              background: `radial-gradient(90% 80% at 50% 0%, ${alpha(g.color, 0.65)}, transparent 70%), linear-gradient(170deg, #1d1840, #0f0c24)`,
+              background: `radial-gradient(90% 80% at 50% 0%, ${alpha(g.color, 0.65)}, transparent 70%), linear-gradient(170deg, #14161d, #0a0b10)`,
               boxShadow: `inset 0 1px 0 rgba(255,255,255,.18), 0 30px 60px -30px ${g.color}`,
             }}
           >
@@ -281,7 +282,7 @@ export function GoalDetail({ id }: { id: string }) {
                 return (
                   <button key={p.id} className="proj-card glass" style={{ padding: 14 }} onClick={() => nav.push({ name: 'project', id: p.id })}>
                     <div className="row">
-                      <Badge color={p.color} size={34}><Icon name={p.icon} size={16} /></Badge>
+                      <ProjectMark p={p} size={34} />
                       <div className="grow">
                         <div style={{ fontWeight: 600 }}>{p.name}</div>
                         <div style={{ marginTop: 8 }}><PBar value={pp.pct} color={p.color} height={4} /></div>

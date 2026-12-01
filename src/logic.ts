@@ -431,3 +431,43 @@ export function trackedInRange(tasks: Task[], from: string, to: string, f: AreaF
   }
   return ms;
 }
+
+/* ───────── Analytics (filtre: toate / work / personal / obiectiv / proiect) ───────── */
+
+export type Scope = { kind: 'all' } | { kind: 'area'; area: 'work' | 'personal' } | { kind: 'goal'; id: string } | { kind: 'project'; id: string };
+
+export function scopeTasks(s: AppState, sc: Scope): Task[] {
+  if (sc.kind === 'all') return s.tasks;
+  if (sc.kind === 'area') return s.tasks.filter((t) => t.area === sc.area);
+  if (sc.kind === 'project') return s.tasks.filter((t) => t.projectId === sc.id);
+  const g = s.goals.find((x) => x.id === sc.id);
+  return g ? goalTasks(s, g) : [];
+}
+
+export interface SeriesPoint {
+  date: string;
+  planned: number;
+  done: number;
+  /** minute cronometrate */
+  focus: number;
+}
+
+/** Serie zilnică: planificat / bifat / minute de focus pentru un set de taskuri */
+export function seriesFor(tasks: Task[], from: string, to: string, now = Date.now()): SeriesPoint[] {
+  const doneByDay = new Map<string, number>();
+  for (const t of tasks) {
+    if (t.repeat === 'none') {
+      if (t.status === 'done' && t.completedAt) {
+        const k = keyOfTs(t.completedAt);
+        if (k >= from && k <= to) doneByDay.set(k, (doneByDay.get(k) || 0) + 1);
+      }
+    } else {
+      for (const d of t.doneDates) if (d >= from && d <= to) doneByDay.set(d, (doneByDay.get(d) || 0) + 1);
+    }
+  }
+  return range(from, to).map((k) => {
+    let planned = 0;
+    for (const t of tasks) if (occursOn(t, k)) planned++;
+    return { date: k, planned, done: doneByDay.get(k) || 0, focus: Math.round(trackedInRange(tasks, k, k, 'all', now) / 60000) };
+  });
+}

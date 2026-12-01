@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Archive, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, FolderPlus, Inbox, KanbanSquare, List, MoreHorizontal, Plus } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, FolderPlus, Inbox, KanbanSquare, List, MoreHorizontal, Plus } from '../components/icons';
 import { AreaFilter, Project, Status, Task } from '../types';
 import { actions, AREA_LABEL, newProject, newTask, useStore } from '../store';
 import { isDoneOn, matchesArea, projectProgress } from '../logic';
 import { plural, todayKey } from '../date';
 import { nav } from '../ui';
-import { Badge, Empty, PBar, Segmented, alpha } from '../components/ui';
+import { Badge, Empty, PBar, Ring, Segmented, shade } from '../components/ui';
 import { TaskRow } from '../components/TaskRow';
 import { Icon } from '../components/Icon';
+import { ProjectMark } from '../components/ProjectMark';
+import { fmtSpan, trackedMs } from '../logic';
 import { AreaChips } from './Today';
 
 export function Projects() {
@@ -84,10 +86,10 @@ function ProjectCard({ p }: { p: Project }) {
   const goal = p.goalId ? s.goals.find((g) => g.id === p.goalId) : undefined;
   const open = s.tasks.filter((t) => t.projectId === p.id && !isDoneOn(t, todayKey()) && t.repeat === 'none').length;
   return (
-    <button className="proj-card glass" onClick={() => nav.push({ name: 'project', id: p.id })}>
+    <button className="proj-card glass" style={{ ['--hc' as string]: p.color }} onClick={() => nav.push({ name: 'project', id: p.id })}>
       <div className="glow" style={{ background: p.color }} />
       <div className="row" style={{ position: 'relative' }}>
-        <Badge color={p.color}><Icon name={p.icon} size={19} /></Badge>
+        <ProjectMark p={p} size={42} />
         <div className="grow">
           <div style={{ fontWeight: 600, fontSize: 16 }}>{p.name}</div>
           <div className="small muted" style={{ marginTop: 2 }}>
@@ -128,6 +130,7 @@ export function ProjectDetail({ id }: { id: string }) {
   const open = tasks.filter((t) => !(t.repeat === 'none' && t.status === 'done')).sort(sortTasks);
   const done = tasks.filter((t) => t.repeat === 'none' && t.status === 'done').sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
   const goal = p.goalId ? s.goals.find((g) => g.id === p.goalId) : undefined;
+  const overdueN = tasks.filter((t) => t.repeat === 'none' && t.status !== 'done' && t.date && t.date < today).length;
 
   return (
     <div className="screen">
@@ -136,30 +139,31 @@ export function ProjectDetail({ id }: { id: string }) {
         <button className="icon-btn" style={{ marginBottom: 14 }} onClick={() => nav.open({ kind: 'project', project: p, isNew: false })}><MoreHorizontal size={19} /></button>
       </div>
 
-      <div
-        className="hero tinted"
-        style={{
-          ['--hc' as string]: p.color,
-          background: `radial-gradient(120% 140% at 100% 0%, ${alpha(p.color, 0.7)}, transparent 60%), radial-gradient(100% 120% at 0% 100%, ${alpha(p.color, 0.3)}, transparent 60%), linear-gradient(160deg, #1d1840, #120e2a)`,
-          boxShadow: `inset 0 1px 0 rgba(255,255,255,.18), 0 30px 60px -30px ${p.color}`,
-        }}
-      >
-        <div className="row" style={{ position: 'relative', zIndex: 1 }}>
-          <Badge color={p.color} size={48}><Icon name={p.icon} size={22} /></Badge>
-          <div className="grow">
-            <div className="small" style={{ color: 'rgba(255,255,255,.7)' }}>{AREA_LABEL[p.area]}{p.archived ? ' · arhivat' : ''}</div>
-            <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em' }}>{p.name}</div>
+      <div className="ghero" style={{ ['--hc' as string]: p.color }}>
+        <div className="ghero-top">
+          <ProjectMark p={p} size={58} />
+          <div className="grow" style={{ minWidth: 0 }}>
+            <div className="row" style={{ gap: 6 }}>
+              <span className="tag">{AREA_LABEL[p.area]}</span>
+              {p.archived && <span className="tag">Arhivat</span>}
+            </div>
+            <h2 className="ghero-title">{p.name}</h2>
+            {p.description && <p className="ghero-desc">{p.description}</p>}
           </div>
+          <Ring value={prog.pct} size={72} stroke={6} gradient={[shade(p.color, 35), p.color]}>
+            <div className="ghero-pct">{prog.pct}<small>%</small></div>
+          </Ring>
         </div>
-        {p.description && <p className="small" style={{ color: 'rgba(255,255,255,.75)', margin: '12px 0 0', position: 'relative', zIndex: 1 }}>{p.description}</p>}
-        <div className="row between" style={{ marginTop: 18, alignItems: 'flex-end', position: 'relative', zIndex: 1 }}>
-          <div className="big-num" style={{ fontSize: 52 }}>{prog.pct}<small>%</small></div>
-          <div className="small" style={{ color: 'rgba(255,255,255,.75)', textAlign: 'right' }}>{prog.done} din {prog.total}<br />bifate</div>
+        <div className="ghero-stats">
+          <div><span>Deschise</span><b>{open.filter((t) => t.repeat === 'none').length}</b></div>
+          <div><span>Finalizate</span><b>{done.length}</b></div>
+          <div className={overdueN ? 'bad' : ''}><span>Restante</span><b>{overdueN}</b></div>
+          <div><span>Timp lucrat</span><b>{fmtSpan(tasks.reduce((a, t) => a + trackedMs(t), 0))}</b></div>
         </div>
-        <div style={{ marginTop: 12, position: 'relative', zIndex: 1 }}><PBar value={prog.pct} color="#ffffff" /></div>
+        <div className="ghero-bar"><i style={{ width: `${prog.pct}%` }} /></div>
         {goal && (
-          <button className="tag" style={{ marginTop: 12, position: 'relative', zIndex: 1, background: 'rgba(0,0,0,.25)', color: '#fff' }} onClick={() => nav.push({ name: 'goal', id: goal.id })}>
-            <Icon name={goal.icon} size={12} /> Contribuie la: {goal.title}
+          <button className="ghero-link" onClick={() => nav.push({ name: 'goal', id: goal.id })}>
+            <Icon name={goal.icon} size={14} color={goal.color} /> Contribuie la <b>{goal.title}</b> <ChevronRight size={14} />
           </button>
         )}
       </div>

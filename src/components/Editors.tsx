@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react';
-import { Archive, ArrowRight, Ban, Briefcase, CalendarClock, Gauge, Check, Download, LogOut, Minus, Plus, Repeat2, RotateCcw, Target, Trash2, Upload, User, X } from 'lucide-react';
+import { Folder, Archive, ArrowRight, Ban, Briefcase, CalendarClock, Gauge, Check, Download, LogOut, Minus, Plus, Repeat2, RotateCcw, Target, Trash2, Upload, User, X } from './icons';
 import { ThemeId } from '../types';
 import { useSession } from '../sync';
 import { authApi, cloudEnabled } from '../firebase';
 import { Avatar, SyncBadge } from './Avatar';
+import { ProjectMark, imageToDataUrl } from './ProjectMark';
 import { Area, Goal, Habit, Project } from '../types';
 import { actions, COLORS, getState, uid, useStore } from '../store';
 import { WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT, addMonths, fmtShort, todayKey } from '../date';
 import { nav } from '../ui';
-import { Badge, Segmented, Sheet, shade } from './ui';
+import { Segmented, Sheet, shade } from './ui';
 import { MiniCalendar, OptionList, PropGroup, PropRow, QuickGrid, SubPage } from './forms';
 import { ICONS, Icon } from './Icon';
 
@@ -40,16 +41,16 @@ function IconPicker({ value, onChange, subset, color }: { value: string; onChang
 
 /** Card de previzualizare: badge (icon + culoare) + nume editabil + culori rapide */
 function EntityHead({
-  color, icon, name, placeholder, autoFocus, onName, onColor, onIconClick,
+  color, icon, image = null, name, placeholder, autoFocus, onName, onColor, onIconClick,
 }: {
-  color: string; icon: string; name: string; placeholder: string; autoFocus?: boolean;
+  color: string; icon: string; image?: string | null; name: string; placeholder: string; autoFocus?: boolean;
   onName: (v: string) => void; onColor: (c: string) => void; onIconClick: () => void;
 }) {
   return (
     <>
       <div className="entity-preview" style={{ ['--hc' as string]: color }}>
         <button type="button" onClick={onIconClick} aria-label="Schimbă iconul">
-          <Badge color={color} size={52}><Icon name={icon} size={24} /></Badge>
+          <ProjectMark p={{ image, icon, color, name }} size={52} />
         </button>
         <input placeholder={placeholder} value={name} autoFocus={autoFocus} onChange={(e) => onName(e.target.value)} />
       </div>
@@ -66,6 +67,7 @@ function EntityHead({
 export function ProjectEditor({ initial, isNew }: { initial: Project; isNew: boolean }) {
   const [p, setP] = useState(initial);
   const [page, setPage] = useState<null | 'icon' | 'goal'>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const goals = useStore((s) => s.goals.filter((g) => !g.archived && g.area === p.area));
   const up = (x: Partial<Project>) => setP((o) => ({ ...o, ...x }));
   const goal = goals.find((g) => g.id === p.goalId);
@@ -77,7 +79,44 @@ export function ProjectEditor({ initial, isNew }: { initial: Project; isNew: boo
   const sheetProps = { title: isNew ? 'Proiect nou' : 'Proiect', onClose: nav.close, doneLabel: isNew ? 'Creează' : 'Salvează', doneDisabled: !p.name.trim(), onDone: save };
 
   if (page === 'icon')
-    return <Sheet {...sheetProps}><SubPage title="Icon" onBack={() => setPage(null)}><IconPicker value={p.icon} color={p.color} onChange={(icon) => { up({ icon }); setPage(null); }} /></SubPage></Sheet>;
+    return (
+      <Sheet {...sheetProps}>
+        <SubPage title="Iconiță sau logo" onBack={() => setPage(null)}>
+          <div className="mark-choice">
+            <ProjectMark p={p} size={76} />
+            <div className="col grow" style={{ gap: 8 }}>
+              <button type="button" className="btn primary" onClick={() => fileRef.current?.click()}>
+                <Upload size={17} /> {p.image ? 'Schimbă logo / foto' : 'Încarcă logo / foto'}
+              </button>
+              {(p.image || p.icon !== 'folder') && (
+                <button type="button" className="btn" onClick={() => { up({ image: null, icon: 'folder' }); }}>
+                  <Folder size={17} /> Folder standard
+                </button>
+              )}
+            </div>
+          </div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (!f) return;
+              try {
+                up({ image: await imageToDataUrl(f) });
+                nav.toast('Logo adăugat');
+              } catch {
+                alert('Nu am putut citi imaginea.');
+              }
+            }}
+          />
+          <div className="prop-group-title" style={{ marginTop: 18 }}>sau alege o iconiță</div>
+          <IconPicker value={p.image ? '' : p.icon} color={p.color} onChange={(icon) => { up({ icon, image: null }); setPage(null); }} />
+        </SubPage>
+      </Sheet>
+    );
   if (page === 'goal')
     return (
       <Sheet {...sheetProps}>
@@ -93,10 +132,10 @@ export function ProjectEditor({ initial, isNew }: { initial: Project; isNew: boo
 
   return (
     <Sheet {...sheetProps}>
-      <EntityHead color={p.color} icon={p.icon} name={p.name} placeholder="Nume proiect" autoFocus={isNew} onName={(name) => up({ name })} onColor={(color) => up({ color })} onIconClick={() => setPage('icon')} />
+      <EntityHead color={p.color} icon={p.icon} image={p.image} name={p.name} placeholder="Nume proiect" autoFocus={isNew} onName={(name) => up({ name })} onColor={(color) => up({ color })} onIconClick={() => setPage('icon')} />
       <div style={{ marginTop: 16 }}><AreaSeg value={p.area} onChange={(area) => up({ area, goalId: null })} /></div>
       <PropGroup title="Detalii">
-        <PropRow icon={<Icon name={p.icon} size={16} />} color={p.color} label="Icon" value="Schimbă" muted onClick={() => setPage('icon')} />
+        <PropRow icon={<Icon name={p.icon} size={16} />} color={p.color} label="Iconiță / logo" value={p.image ? 'Logo personalizat' : 'Schimbă'} muted onClick={() => setPage('icon')} />
         <PropRow icon={goal ? <Icon name={goal.icon} size={16} /> : <Target size={16} />} color={goal ? goal.color : 'linear-gradient(135deg,#34d399,#059669)'} label="Obiectiv" value={goal?.title || 'Niciunul'} muted={!goal} onClick={() => setPage('goal')} />
       </PropGroup>
       <PropGroup title="Descriere">

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { KalvinOrb } from '../kalvin/KalvinOrb';
-import { ArrowRight, Briefcase, Check, Laptop, RefreshCw, Smartphone, User } from 'lucide-react';
+import { ArrowRight, Briefcase, Check, Laptop, RefreshCw, Smartphone, User } from './icons';
 
 const SLIDES = [
   {

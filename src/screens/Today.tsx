@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, ArrowUp, CalendarClock, ListTodo, Plus, Settings2, SlidersHorizontal, Sun, Sunrise } from 'lucide-react';
+import { AlertCircle, ArrowUp, CalendarClock, ListTodo, Plus, Settings2, SlidersHorizontal, Sunrise } from '../components/icons';
 import { Area, AreaFilter } from '../types';
 import { actions, AREA_COLOR, newHabit, newTask, useStore } from '../store';
 import { habitActiveOn, habitCount, habitStreak, occurrencesOn, overdue } from '../logic';
 import { fmtLong, greeting, todayKey } from '../date';
 import { haptic, nav } from '../ui';
-import { Empty, PBar, Ring, Segmented } from '../components/ui';
+import { Empty, Segmented } from '../components/ui';
 import { TaskRow } from '../components/TaskRow';
 import { Icon } from '../components/Icon';
 import { Timeline } from '../components/Timeline';
 import { KalvinDashboardWidget } from '../kalvin/KalvinWidgets';
+import { AnalyticsCard, AreaSplit, GoalsCard, KpiRow, PomodoroCard, QuickActions, UpcomingCard } from './dashboard';
 
 export function useToday() {
   const [k, setK] = useState(todayKey());
@@ -53,9 +54,6 @@ export function Today() {
   const late = overdue(s.tasks, today, filter);
   const done = occ.filter((o) => o.done).length;
   const total = occ.length;
-  const pctDay = total ? Math.round((done / total) * 100) : 0;
-  const workOcc = occurrencesOn(s.tasks, today, 'work');
-  const persOcc = occurrencesOn(s.tasks, today, 'personal');
   const habits = s.habits.filter((h) => !h.archived && habitActiveOn(h, today) && (filter === 'all' || h.area === filter));
   const scheduled = occ.filter((o) => o.task.time);
   const anytime = occ.filter((o) => !o.task.time);
@@ -70,11 +68,11 @@ export function Today() {
   }, [allDone]);
 
   return (
-    <div className="screen">
+    <div className="screen dash">
       <div className="header">
         <div>
-          <div className="eyebrow">{fmtLong(today)}</div>
-          <h1>{greeting()}{firstName ? `, ${firstName}` : ''}</h1>
+          <div className="eyebrow">{greeting()}{firstName ? `, ${firstName}` : ''} · {fmtLong(today)}</div>
+          <h1>Dashboard</h1>
         </div>
         <div className="header-actions">
           <button className="icon-btn" onClick={() => nav.open({ kind: 'settings' })} aria-label="Setări">
@@ -83,51 +81,20 @@ export function Today() {
         </div>
       </div>
 
-      <div className="today-grid">
-      <div className="today-side">
-      <KalvinDashboardWidget />
-      {/* Hero */}
-      <div className="hero">
-        <div className="row between" style={{ alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
-          <div>
-            <div className="small" style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 500 }}>Progresul zilei</div>
-            <div className="big-num" style={{ marginTop: 10 }}>
-              {pctDay}
-              <small>%</small>
-            </div>
-            <div className="small" style={{ color: 'rgba(255,255,255,0.7)', marginTop: 6 }}>
-              {total === 0 ? 'Nimic planificat — zi liberă ✦' : allDone ? 'Totul bifat. Bravo! 🎉' : `${done} din ${total === 1 ? '1 task gata' : `${total} taskuri gata`}`}
-            </div>
-          </div>
-          <Ring value={pctDay} size={92} stroke={9} gradient={['#ffffff', '#c9b8ff']} track="rgba(255,255,255,0.15)">
-            <Sun size={26} color="#fff" />
-          </Ring>
+      <div className="dash-grid">
+        <div className="d-kalvin"><KalvinDashboardWidget /></div>
+        <div className="d-kpi">
+          <KpiRow today={today} />
+          <QuickActions />
         </div>
-        <div className="grid2" style={{ marginTop: 20, position: 'relative', zIndex: 1 }}>
-          {(
-            [
-              ['Work', workOcc, AREA_COLOR.work],
-              ['Personal', persOcc, AREA_COLOR.personal],
-            ] as const
-          ).map(([l, list, c]) => {
-            const d = list.filter((o) => o.done).length;
-            return (
-              <div key={l} style={{ background: 'rgba(0,0,0,0.18)', borderRadius: 18, padding: '12px 14px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                <div className="row between small">
-                  <span style={{ color: 'rgba(255,255,255,0.75)' }}>{l}</span>
-                  <b style={{ fontWeight: 600 }}>{d}/{list.length}</b>
-                </div>
-                <div style={{ marginTop: 8 }}>
-                  <PBar value={list.length ? (d / list.length) * 100 : 0} color={c} height={5} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
+        <div className="d-areas"><AreaSplit today={today} /></div>
+        <div className="d-goals"><GoalsCard /></div>
+        <div className="d-pomo"><PomodoroCard today={today} /></div>
+        <div className="d-analytics"><AnalyticsCard /></div>
+        <div className="d-upcoming"><UpcomingCard today={today} /></div>
+        <div className="d-habits dcard">
       {/* Habits */}
-      <div className="section-title">
+      <div className="section-title" style={{ marginTop: 0 }}>
         <span>Obiceiuri</span>
         <button onClick={() => nav.open({ kind: 'habit', habit: newHabit(), isNew: true })}>+ Nou</button>
       </div>
@@ -179,10 +146,11 @@ export function Today() {
         </div>
       )}
 
-      </div>
-      <div className="today-main">
+        </div>
+        <div className="d-tasks dcard">
+          <div className="dcard-h" style={{ marginBottom: 0 }}><span className="dcard-t"><ListTodo size={16} /> Taskurile de azi</span></div>
       {/* Tasks */}
-      <div className="row between" style={{ marginTop: 22, marginBottom: 12, gap: 12 }}>
+      <div className="row between" style={{ marginTop: 14, marginBottom: 12, gap: 12 }}>
         <Segmented
           value={mode}
           onChange={setMode}
@@ -235,7 +203,7 @@ export function Today() {
           <Timeline date={today} filter={filter} />
         </div>
       )}
-      </div>
+        </div>
       </div>
     </div>
   );

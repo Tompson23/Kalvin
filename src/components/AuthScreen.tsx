@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, User } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, User } from './icons';
 import { authApi, authErrorMessage, cloudEnabled } from '../firebase';
 import { KalvinOrb } from '../kalvin/KalvinOrb';
 import { clearSessionError, setSessionUserName, useSession } from '../sync';

@@ -3,7 +3,7 @@ import {
   Gamepad2, Globe, GraduationCap, Heart, Home, Leaf, LucideProps, Megaphone, Moon, Music, Palette, PenTool, Pill,
   Plane, Rocket, ShoppingCart, Sparkles, Star, Sun, Target, Trophy, Users, Utensils, Wallet, Zap, Bike, Baby, Dog,
   Bed, Laptop, Mountain, Smile,
-} from 'lucide-react';
+} from './icons';
 import type { ComponentType } from 'react';
 
 export const ICONS: Record<string, ComponentType<LucideProps>> = {

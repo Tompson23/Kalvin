@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Sunrise } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Sunrise } from '../components/icons';
 import { AreaFilter } from '../types';
 import { AREA_COLOR, useStore } from '../store';
 import { occurrencesOn } from '../logic';

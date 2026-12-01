@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Briefcase, CalendarClock, Check, Gauge, Plus, Repeat, Sparkles, Target, User, X,
-} from 'lucide-react';
+} from './icons';
 import { Area, Goal, GoalMetric, Impact, Repeat as RepeatT, Task } from '../types';
 import { actions, COLORS, newTask, uid } from '../store';
 import { addDays, addMonths, diffDays, fmtDuration, fmtShort, todayKey, weekday } from '../date';

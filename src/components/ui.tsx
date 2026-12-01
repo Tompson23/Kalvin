@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check as CheckIcon } from 'lucide-react';
+import { Check as CheckIcon } from './icons';
 import { haptic } from '../ui';
 
 /* ───────── Checkbox ───────── */

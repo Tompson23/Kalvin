@@ -65,6 +65,8 @@ export interface Project {
   area: Area;
   color: string;
   icon: string;
+  /** logo / poză personalizată (data URL, max ~160px) — null = iconiță standard */
+  image: string | null;
   goalId: string | null;
   archived: boolean;
   createdAt: number;

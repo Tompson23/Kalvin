@@ -1,5 +1,5 @@
 import { ReactNode, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight } from './icons';
 import { addMonths, fmtMonth, fromKey, monthGrid, todayKey, WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT } from '../date';
 import { haptic } from '../ui';
 

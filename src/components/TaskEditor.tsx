@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Ban, Briefcase, Calendar, CalendarDays, CalendarRange, CircleDot, Clock, Flag, Folder, ListChecks, Plus, Repeat as RepeatIcon,
   Sun, Sunrise, Tag, Target, Trash2, User, X, Sofa, TrendingUp, Timer, Play, Square,
-} from 'lucide-react';
+} from './icons';
 import { GoalRole, Impact, Priority, Repeat, Status, Task } from '../types';
 import { actions, AREA_COLOR, getState, uid, useStore } from '../store';
 import { IMPACT_LABEL, actionWeight, fmtClock, fmtSpan, goalStats, trackedMs } from '../logic';

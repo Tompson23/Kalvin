@@ -1,4 +1,4 @@
-import { Cloud, CloudOff, Loader2 } from 'lucide-react';
+import { Cloud, CloudOff, Loader2 } from './icons';
 import { useStore } from '../store';
 import { useSession } from '../sync';
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BarChart3, CalendarDays, FolderKanban, Inbox, Plus, Settings2, Sun, Target } from 'lucide-react';
+import { BarChart3, CalendarDays, FolderKanban, Inbox, Plus, Settings2, Sun, Target } from './components/icons';
 import { actions, getState, hasContent, newTask, useStore } from './store';
 import { goalStats } from './logic';
 import { haptic, nav, Tab, useUI } from './ui';
@@ -15,7 +15,7 @@ import { GoalEditor, HabitEditor, ProjectEditor, SettingsSheet } from './compone
 import { AuthScreen, Splash } from './components/AuthScreen';
 import { Intro } from './components/Intro';
 import { THEMES } from './components/Editors';
-import { Icon } from './components/Icon';
+import { ProjectMark } from './components/ProjectMark';
 import { Avatar, SyncBadge } from './components/Avatar';
 import { TimerBar, useRunningTask } from './components/Timer';
 import { GoalWizard } from './components/GoalWizard';
@@ -24,12 +24,13 @@ import { KalvinController } from './kalvin/KalvinController';
 import { KalvinFloatingWidget } from './kalvin/KalvinWidgets';
 import { KalvinLab } from './kalvin/KalvinLab';
 import { react } from './kalvin/state';
+import { tickPomodoro } from './pomodoro';
 
 /** laboratorul Kalvin — doar prin URL, nu e legat nicăieri în interfață */
 const LAB = typeof location !== 'undefined' && /[?&]kalvin-lab\b/.test(location.search);
 
 const TABS: { id: Tab; label: string; icon: typeof Sun }[] = [
-  { id: 'today', label: 'Azi', icon: Sun },
+  { id: 'today', label: 'Dashboard', icon: KalvinTabIcon as unknown as typeof Sun },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays },
   { id: 'projects', label: 'Proiecte', icon: FolderKanban },
   { id: 'goals', label: 'Obiective', icon: Target },
@@ -148,6 +149,12 @@ function Main() {
   const confetti = useUI((u) => u.confetti);
   const onboarded = useStore((s) => s.settings.onboarded);
   const running = useRunningTask();
+  // Pomodoro: verifică finalul fazei chiar dacă Dashboard-ul nu e deschis
+  useEffect(() => {
+    tickPomodoro();
+    const i = window.setInterval(tickPomodoro, 1000);
+    return () => window.clearInterval(i);
+  }, []);
   // sărbătorirea premium: reacția lui Kalvin (particule discrete) în loc de confetti
   useEffect(() => {
     if (confetti > 0) react('happy', 6500, 'goal-achieved', true);
@@ -279,7 +286,7 @@ function Sidebar() {
                 className={`side-item ${route?.name === 'project' && route.id === p.id ? 'on' : ''}`}
                 onClick={() => { nav.tab('projects'); nav.push({ name: 'project', id: p.id }); }}
               >
-                <Icon name={p.icon} size={16} color={p.color} /> <span className="grow ellipsis">{p.name}</span>
+                <ProjectMark p={p} size={22} /> <span className="grow ellipsis">{p.name}</span>
               </button>
             ))}
           </div>
@@ -359,4 +366,9 @@ function GoalWatcher() {
     prev.current = cur;
   }, [sig]);
   return null;
+}
+
+/** Iconița tabului Dashboard: Kalvin în miniatură, în starea curentă */
+function KalvinTabIcon({ size = 22 }: { size?: number }) {
+  return <KalvinOrb size={Number(size) + 4} label={false} className="tab-orb" />;
 }

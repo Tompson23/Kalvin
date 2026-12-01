@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Pause, Play, Square } from 'lucide-react';
+import { Check, Pause, Play, Square } from './icons';
 import { Task } from '../types';
 import { actions, AREA_COLOR, useStore } from '../store';
 import { fmtClock, fmtSpan, isDoneOn, runningEntry, trackedMs } from '../logic';

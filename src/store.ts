@@ -101,7 +101,7 @@ function stopLog(log: TimeEntry[], now = Date.now()): TimeEntry[] {
 }
 
 export function newProject(p: Partial<Project> = {}): Project {
-  return { id: uid(), name: '', description: '', area: 'work', color: COLORS[0], icon: 'folder', goalId: null, archived: false, createdAt: Date.now(), ...p };
+  return { id: uid(), name: '', description: '', area: 'work', color: COLORS[0], icon: 'folder', image: null, goalId: null, archived: false, createdAt: Date.now(), ...p };
 }
 
 export function newGoal(p: Partial<Goal> = {}): Goal {

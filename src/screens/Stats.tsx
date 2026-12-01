@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, Clock, Flame, Percent, TrendingDown, TrendingUp } from 'lucide-react';
+import { CheckCircle2, Clock, Flame, Percent, TrendingDown, TrendingUp } from '../components/icons';
 import { AreaFilter } from '../types';
 import { AREA_COLOR, useStore } from '../store';
 import {
@@ -9,6 +9,7 @@ import {
 import { addDays, fromKey, range, startOfWeek, todayKey, WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT } from '../date';
 import { Badge, Empty, PBar, Ring, Segmented, alpha } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { ProjectMark } from '../components/ProjectMark';
 import { AreaChips } from './Today';
 
 type Range = '7' | '30' | '90';
@@ -273,7 +274,7 @@ export function Stats() {
               const pp = projectProgress(s, p);
               return (
                 <div key={p.id} className="row" style={{ marginBottom: 12 }}>
-                  <Badge color={p.color} size={30}><Icon name={p.icon} size={14} /></Badge>
+                  <ProjectMark p={p} size={30} />
                   <div className="grow">
                     <div className="row between small"><span style={{ fontWeight: 600 }}>{p.name}</span><span className="muted">{pp.done}/{pp.total}</span></div>
                     <div style={{ marginTop: 6 }}><PBar value={pp.pct} color={p.color} height={4} /></div>

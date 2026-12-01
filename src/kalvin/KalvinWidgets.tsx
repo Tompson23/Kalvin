@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle, ArrowRight, CalendarClock, Check, CheckCircle2, ChevronRight, Clock, Coffee, ListTodo, Play, Sparkles, Target, Timer, X,
-} from 'lucide-react';
+} from '../components/icons';
 import { useStore } from '../store';
 import { fmtShort, toKey, WEEKDAYS_SHORT } from '../date';
 import { fmtSpan } from '../logic';

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { CalendarArrowUp, Clock, Flag, ListChecks, Repeat, Trash2, AlignLeft, Timer } from 'lucide-react';
+import { CalendarArrowUp, Clock, Flag, ListChecks, Repeat, Trash2, AlignLeft, Timer } from './icons';
 import { Task } from '../types';
 import { actions, AREA_COLOR, useStore } from '../store';
 import { fmtSpan, goalStats, isDoneOn, trackedMs } from '../logic';
@@ -137,7 +137,7 @@ export function TaskRow({
               )}
               {project && !hideProject && (
                 <span>
-                  <Icon name={project.icon} size={11} color={project.color} /> {project.name}
+                  {project.image ? <img className="pm-mini" src={project.image} alt="" /> : <Icon name={project.icon} size={11} color={project.color} />} {project.name}
                 </span>
               )}
               {category && (
