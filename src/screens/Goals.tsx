@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Archive, CalendarClock, Check, ChevronLeft, Clock, Flag, Gauge, Hourglass, MoreHorizontal, Plus, Repeat, Target, Timer, TrendingDown, TrendingUp, Trophy } from '../components/icons';
+import { FolderSimple, Archive, CalendarClock, Check, ChevronLeft, Clock, Flag, Gauge, Hourglass, MoreHorizontal, Plus, Repeat, Target, Timer, TrendingDown, TrendingUp, Trophy } from '../components/icons';
 import { AreaFilter, Goal } from '../types';
 import { actions, AREA_LABEL, newGoal, newTask, useStore } from '../store';
 import { IMPACT_LABEL, fmtSpan, goalProgress, goalStats, matchesArea, metricCurrent, projectProgress } from '../logic';
@@ -133,6 +133,8 @@ export function GoalDetail({ id }: { id: string }) {
   const st = g ? goalStats(s, g, now) : null;
 
 
+  const gp = g ? s.projects.find((p) => p.id === (g.projectId || s.projects.find((x) => x.goalId === g.id)?.id)) : undefined;
+  const unlinked = g && gp ? s.tasks.filter((t) => t.goalId === g.id && !t.projectId).length : 0;
   if (!g || !st) return <div className="screen"><button className="back-btn" onClick={nav.pop}><ChevronLeft size={18} /> Înapoi</button></div>;
   const today = todayKey();
   const openActions = st.actions.filter((a) => !(a.task.repeat === 'none' && a.task.status === 'done')).sort((a, b) => b.share - a.share);
@@ -258,7 +260,17 @@ export function GoalDetail({ id }: { id: string }) {
             ))}
           </div>
           {openActions.length === 0 && <p className="small faint" style={{ margin: '4px 6px 10px' }}>Nicio acțiune deschisă. Adaugă pașii care te duc la obiectiv.</p>}
-          <QuickAdd area={g.area} goalId={g.id} goalRole="action" placeholder="Acțiune nouă (crește %)…" />
+          <QuickAdd area={g.area} goalId={g.id} projectId={gp?.id || null} goalRole="action" placeholder="Acțiune nouă (crește %)…" />
+          {gp ? (
+            <div className="goal-proj-link">
+              <FolderSimple size={14} /> Acțiunile apar și în proiectul <button type="button" onClick={() => nav.push({ name: 'project', id: gp.id })}><b>{gp.name}</b></button>
+              {unlinked > 0 && <button type="button" className="chip" style={{ marginLeft: 'auto', padding: '5px 10px' }} onClick={() => { actions.linkGoalProject(g.id, gp.id); nav.toast('Acțiuni sincronizate în proiect ✓'); }}>Sincronizează {unlinked}</button>}
+            </div>
+          ) : (
+            <button type="button" className="goal-proj-link" onClick={() => nav.open({ kind: 'goal', goal: g, isNew: false })}>
+              <FolderSimple size={14} /> Leagă obiectivul de un proiect ca acțiunile să apară și acolo →
+            </button>
+          )}
 
           <div className="section-title">
             <span>Rutine de susținere · {st.supports.length}</span>
@@ -267,7 +279,7 @@ export function GoalDetail({ id }: { id: string }) {
           <div className="task-list">
             {st.supports.map((t) => <TaskRow key={t.id} task={t} date={t.repeat === 'none' ? t.date : today} />)}
           </div>
-          <button className="btn block" style={{ marginTop: 8 }} onClick={() => nav.open({ kind: 'task', task: newTask({ goalId: g.id, area: g.area, repeat: 'daily', date: today, goalRole: 'support' }), isNew: true })}>
+          <button className="btn block" style={{ marginTop: 8 }} onClick={() => nav.open({ kind: 'task', task: newTask({ goalId: g.id, projectId: gp?.id || null, area: g.area, repeat: 'daily', date: today, goalRole: 'support' }), isNew: true })}>
             <Repeat size={16} /> Rutină nouă (zilnică / periodică)
           </button>
 

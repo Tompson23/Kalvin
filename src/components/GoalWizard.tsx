@@ -3,7 +3,7 @@ import {
   ArrowLeft, ArrowRight, Briefcase, CalendarClock, Check, Gauge, Plus, Repeat, Sparkles, Target, User, X,
 } from './icons';
 import { Area, Goal, GoalMetric, Impact, Repeat as RepeatT, Task } from '../types';
-import { actions, COLORS, newTask, uid } from '../store';
+import { actions, COLORS, newTask, uid, useStore } from '../store';
 import { addDays, addMonths, diffDays, fmtDuration, fmtShort, todayKey, weekday } from '../date';
 import { IMPACT_FACTOR, IMPACT_LABEL } from '../logic';
 import { haptic, nav } from '../ui';
@@ -99,6 +99,7 @@ export function GoalWizard({ initial }: { initial: Goal }) {
   const [pickDeadline, setPickDeadline] = useState(false);
   const [tpl, setTpl] = useState<string | null>(null);
   const up = (p: Partial<Goal>) => setG((x) => ({ ...x, ...p }));
+  const projects = useStore((s) => s.projects.filter((p) => !p.archived));
   const today = todayKey();
 
   const applyTemplate = (t: Template) => {
@@ -200,6 +201,19 @@ export function GoalWizard({ initial }: { initial: Goal }) {
                 ]}
               />
             </div>
+            {projects.length > 0 && (
+              <>
+                <label className="wiz-label">Proiect pentru acțiuni <span className="faint">· opțional</span></label>
+                <div className="chips">
+                  <button type="button" className={`chip ${!g.projectId ? 'on' : ''}`} onClick={() => up({ projectId: null })}>Niciunul</button>
+                  {projects.filter((p) => p.area === g.area).map((p) => (
+                    <button key={p.id} type="button" className={`chip ${g.projectId === p.id ? 'on' : ''}`} onClick={() => up({ projectId: p.id })}>
+                      <Icon name={p.icon} size={14} color={g.projectId === p.id ? 'currentColor' : p.color} /> {p.name}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </>
         )}
 

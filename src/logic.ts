@@ -456,12 +456,16 @@ export function trackedInRange(tasks: Task[], from: string, to: string, f: AreaF
 
 /* ───────── Analytics (filtre: toate / work / personal / obiectiv / proiect) ───────── */
 
-export type Scope = { kind: 'all' } | { kind: 'area'; area: 'work' | 'personal' } | { kind: 'goal'; id: string } | { kind: 'project'; id: string };
+export type Scope = { kind: 'all' } | { kind: 'area'; area: 'work' | 'personal' } | { kind: 'goal'; id: string } | { kind: 'project'; id: string } | { kind: 'tag'; id: string };
 
 export function scopeTasks(s: AppState, sc: Scope): Task[] {
   if (sc.kind === 'all') return s.tasks;
   if (sc.kind === 'area') return s.tasks.filter((t) => t.area === sc.area);
   if (sc.kind === 'project') return s.tasks.filter((t) => t.projectId === sc.id);
+  if (sc.kind === 'tag') {
+    const ids = new Set([sc.id, ...s.categories.filter((c) => c.parentId === sc.id).map((c) => c.id)]);
+    return s.tasks.filter((t) => t.categoryId && ids.has(t.categoryId));
+  }
   const g = s.goals.find((x) => x.id === sc.id);
   return g ? goalTasks(s, g) : [];
 }

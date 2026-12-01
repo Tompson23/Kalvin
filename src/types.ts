@@ -96,6 +96,8 @@ export interface Goal {
   deadline: string | null;
   /** M — indicator măsurabil (opțional) */
   metric: GoalMetric | null;
+  /** proiectul în care apar acțiunile obiectivului */
+  projectId?: string | null;
   /** când a fost atins (timestamp) — oprește cronometrul obiectivului */
   achievedAt: number | null;
   archived: boolean;
@@ -113,11 +115,13 @@ export interface GoalMetric {
   log: MetricEntry[];
 }
 
+/** Tag (categorie). Cu parentId = subtag (ex: Social media › Video) */
 export interface Category {
   id: string;
   name: string;
   color: string;
   icon: string;
+  parentId?: string | null;
 }
 
 export interface Habit {

@@ -11,6 +11,7 @@ import { Badge, Empty, PBar, Ring, Segmented, alpha } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { ProjectMark } from '../components/ProjectMark';
 import { AreaChips } from './Today';
+import { TagTimeCard } from './dashboard';
 
 type Range = '7' | '30' | '90';
 const WD = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
@@ -227,7 +228,9 @@ export function Stats() {
         </>
       )}
 
-      <div className="section-title"><span>Pe categorii</span></div>
+      <div style={{ marginBottom: 14 }}><TagTimeCard /></div>
+
+      <div className="section-title"><span>Bifate pe taguri</span></div>
       <div className="glass card">
         {cats.length === 0 && <div className="small faint">Încă nimic bifat în această perioadă.</div>}
         {cats.map(({ cat, c }) => (

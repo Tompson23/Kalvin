@@ -1,13 +1,13 @@
 /** Secțiunile Dashboard-ului */
 import { useMemo, useState } from 'react';
 import {
-  Briefcase, CalendarClock, CaretDown, Check, Fire, FolderSimple, Pause, Play, Plus, Rows, SkipForward, Sparkle, Target, Timer, TrendDown, TrendUp, User, ArrowCounterClockwise,
+  Briefcase, CalendarClock, CaretDown, CaretLeft, CaretRight, Check, Fire, FolderSimple, Pause, Play, Plus, Rows, SkipForward, Sparkle, Target, Timer, TrendDown, TrendUp, User, ArrowCounterClockwise,
 } from '../components/icons';
 import { Area, Task } from '../types';
 import { SubtaskLine } from '../components/SubtaskLine';
 import { actions, AREA_COLOR, AREA_LABEL, newGoal, newTask, useStore } from '../store';
 import { Scope, fmtSpan, goalStats, isDoneOn, isRunning, occurrencesOn, overdue, runningSub, scopeTasks, seriesFor, trackedInRange, trackedMs } from '../logic';
-import { addDays, fmtShort, fromKey, todayKey, WEEKDAYS_SHORT } from '../date';
+import { addDays, fmtShort, fromKey, startOfWeek, todayKey, WEEKDAYS_SHORT } from '../date';
 import { haptic, nav } from '../ui';
 import { Check as CheckBox, Ring, shade } from '../components/ui';
 import { Icon } from '../components/Icon';
@@ -73,81 +73,106 @@ export function QuickActions() {
   );
 }
 
-/* ═════════ Work / Personal ═════════ */
+/* ═════════ Work / Personal — pe zi, cu navigare ═════════ */
 export function AreaSplit({ today }: { today: string }) {
-  const s = useStore((s) => s);
-  const anyRunning = s.tasks.some((t) => isRunning(t));
-  const now = useNow(anyRunning);
   return (
     <div className="area-split">
-      {(['work', 'personal'] as Area[]).map((a) => {
-        const occ = occurrencesOn(s.tasks, today, a);
-        const done = occ.filter((o) => o.done).length;
-        const late = overdue(s.tasks, today, a);
-        // ce e de lucru: rulează acum → restante → azi → taskuri cu subtaskuri programate azi/restante
-        const seen = new Set<string>();
-        const items: { task: Task; date: string | null; late: boolean }[] = [];
-        const push = (task: Task, date: string | null, l: boolean) => {
-          if (seen.has(task.id)) return;
-          seen.add(task.id);
-          items.push({ task, date, late: l });
-        };
-        s.tasks.filter((t) => t.area === a && isRunning(t)).forEach((t) => push(t, t.repeat === 'none' ? t.date : today, false));
-        late.forEach((t) => push(t, t.date, true));
-        occ.filter((o) => !o.done).forEach((o) => push(o.task, today, false));
-        s.tasks
-          .filter((t) => t.area === a && !isDoneOn(t, t.repeat === 'none' ? t.date : today) && t.subtasks.some((st) => !st.done && st.date && st.date <= today))
-          .forEach((t) => push(t, t.repeat === 'none' ? t.date : today, false));
-        const projects = s.projects.filter((p) => p.area === a && !p.archived).length;
-        const goals = s.goals.filter((g) => g.area === a && !g.archived && !g.achievedAt).length;
-        const pct = occ.length ? Math.round((done / occ.length) * 100) : 0;
-        const focus = trackedInRange(s.tasks.filter((t) => t.area === a), today, today, 'all', now);
-        const c = AREA_COLOR[a];
-        return (
-          <div key={a} className="area-card" style={{ ['--ac' as string]: c }}>
-            <div className="area-head">
-              <span className="area-ico">{a === 'work' ? <Briefcase size={18} /> : <User size={18} />}</span>
-              <div className="grow">
-                <b>{AREA_LABEL[a]}</b>
-                <small>{done}/{occ.length} azi{late.length ? ` · ${late.length} restante` : ''}{focus > 0 ? ` · ${fmtSpan(focus)} lucrat` : ''}</small>
-              </div>
-              <Ring value={pct} size={42} stroke={4} color={c}><span className="tiny">{pct}%</span></Ring>
-            </div>
-            <div className="area-list">
-              {items.slice(0, 5).map(({ task, date, late: l }) => <AreaTask key={task.id} task={task} date={date} late={l} color={c} now={now} />)}
-              {items.length === 0 && <div className="area-empty">{occ.length ? 'Totul bifat ✓' : 'Nimic planificat azi'}</div>}
-              {items.length > 5 && <div className="area-more">+{items.length - 5} în listă</div>}
-            </div>
-            <div className="area-foot">
-              <span><FolderSimple size={13} /> {projects} proiecte</span>
-              <span><Target size={13} /> {goals} obiective</span>
-              <button type="button" onClick={() => nav.open({ kind: 'task', isNew: true, task: newTask({ area: a }) })}><Plus size={14} /> Task</button>
-            </div>
-          </div>
-        );
-      })}
+      <AreaDay area="work" today={today} />
+      <AreaDay area="personal" today={today} />
+    </div>
+  );
+}
+
+export function AreaDay({ area: a, today }: { area: Area; today: string }) {
+  const s = useStore((s) => s);
+  const [day, setDay] = useState(today);
+  const [showDone, setShowDone] = useState(false);
+  const anyRunning = s.tasks.some((t) => isRunning(t));
+  const now = useNow(anyRunning);
+  const isToday = day === today;
+  const occ = occurrencesOn(s.tasks, day, a);
+  const done = occ.filter((o) => o.done).length;
+  const late = isToday ? overdue(s.tasks, today, a) : [];
+  const seen = new Set<string>();
+  const items: { task: Task; date: string | null; late: boolean; done: boolean }[] = [];
+  const push = (task: Task, date: string | null, l: boolean) => {
+    if (seen.has(task.id)) return;
+    seen.add(task.id);
+    items.push({ task, date, late: l, done: isDoneOn(task, date) });
+  };
+  if (isToday) s.tasks.filter((t) => t.area === a && isRunning(t)).forEach((t) => push(t, t.repeat === 'none' ? t.date : today, false));
+  late.forEach((t) => push(t, t.date, true));
+  occ.forEach((o) => push(o.task, day, false));
+  s.tasks
+    .filter((t) => t.area === a && t.subtasks.some((st) => st.date === day || (isToday && st.date && st.date < today && !st.done)))
+    .forEach((t) => push(t, t.repeat === 'none' ? t.date : day, false));
+  const todo = items.filter((x) => !x.done);
+  const finished = items.filter((x) => x.done);
+  const subsAll = items.flatMap((x) => x.task.subtasks.filter((st) => st.date === day));
+  const subsDone = subsAll.filter((st) => st.done).length;
+  const pct = occ.length ? Math.round((done / occ.length) * 100) : 0;
+  const focus = trackedInRange(s.tasks.filter((t) => t.area === a), day, day, 'all', now);
+  const c = AREA_COLOR[a];
+  const label = isToday ? 'Azi' : day === addDays(today, 1) ? 'Mâine' : day === addDays(today, -1) ? 'Ieri' : `${WEEKDAYS_SHORT[fromKey(day).getDay()]} ${fmtShort(day)}`;
+  return (
+    <div className={`area-card area-${a}`} style={{ ['--ac' as string]: c }}>
+      <div className="area-head">
+        <span className="area-ico">{a === 'work' ? <Briefcase size={18} /> : <User size={18} />}</span>
+        <div className="grow" style={{ minWidth: 0 }}>
+          <b>{AREA_LABEL[a]}</b>
+          <small>
+            {done}/{occ.length} taskuri{subsAll.length ? ` · ${subsDone}/${subsAll.length} subtaskuri` : ''}{late.length ? ` · ${late.length} restante` : ''}{focus > 0 ? ` · ${fmtSpan(focus)} lucrat` : ''}
+          </small>
+        </div>
+        <div className="day-nav">
+          <button type="button" onClick={() => setDay(addDays(day, -1))} aria-label="Ziua anterioară"><CaretLeft size={15} /></button>
+          <button type="button" className={`day-lbl ${isToday ? '' : 'off'}`} onClick={() => setDay(today)} title="Înapoi la azi">{label}</button>
+          <button type="button" onClick={() => setDay(addDays(day, 1))} aria-label="Ziua următoare"><CaretRight size={15} /></button>
+        </div>
+        <Ring value={pct} size={42} stroke={4} color={c}><span className="tiny">{pct}%</span></Ring>
+      </div>
+      <div className="area-list">
+        {todo.map(({ task, date, late: l }) => <AreaTask key={task.id} task={task} date={date} late={l} color={c} now={now} day={day} />)}
+        {items.length === 0 && <div className="area-empty">Nimic planificat {isToday ? 'azi' : label.toLowerCase().startsWith('mâine') ? 'mâine' : 'în această zi'}.</div>}
+        {todo.length === 0 && finished.length > 0 && <div className="area-empty">Totul bifat ✓</div>}
+        {finished.length > 0 && (
+          <>
+            <button type="button" className="area-done-toggle" onClick={() => setShowDone(!showDone)}>
+              <Check size={13} /> Făcute · {finished.length} {showDone ? '▴' : '▾'}
+            </button>
+            {showDone && finished.map(({ task, date }) => <AreaTask key={task.id} task={task} date={date} late={false} color={c} now={now} day={day} />)}
+          </>
+        )}
+      </div>
+      <div className="area-foot">
+        <span><FolderSimple size={13} /> {s.projects.filter((p) => p.area === a && !p.archived).length} proiecte</span>
+        <span><Target size={13} /> {s.goals.filter((g) => g.area === a && !g.archived && !g.achievedAt).length} obiective</span>
+        <button type="button" onClick={() => nav.open({ kind: 'task', isNew: true, task: newTask({ area: a, date: day }) })}><Plus size={14} /> Task {isToday ? '' : label.toLowerCase()}</button>
+      </div>
     </div>
   );
 }
 
 /** Un task în cardul Work/Personal: proiect, titlu, timp, subtaskurile deschise */
-function AreaTask({ task, date, late, color, now }: { task: Task; date: string | null; late: boolean; color: string; now: number }) {
+function AreaTask({ task, date, late, color, now, day }: { task: Task; date: string | null; late: boolean; color: string; now: number; day: string }) {
   const project = useStore((s) => (task.projectId ? s.projects.find((p) => p.id === task.projectId) : undefined));
   const goal = useStore((s) => (task.goalId ? s.goals.find((g) => g.id === task.goalId) : undefined));
   const running = isRunning(task);
   const sub = runningSub(task);
   const ms = trackedMs(task, now);
-  const open = task.subtasks.filter((st) => !st.done || st.timeLog?.some((e) => e.e === null));
+  const tdone = isDoneOn(task, date);
+  // subtaskurile relevante pentru zi: cele din ziua respectivă + cele fără dată (+ restante, azi)
+  const open = task.subtasks.filter((st) => !st.date || st.date === day || (day === todayKey() && st.date < day && !st.done) || st.timeLog?.some((e) => e.e === null));
   const subDone = task.subtasks.filter((st) => st.done).length;
   const shown = open
     .slice()
-    .sort((x, y) => Number(!!y.timeLog?.some((e) => e.e === null)) - Number(!!x.timeLog?.some((e) => e.e === null)) || (x.date || '9').localeCompare(y.date || '9'))
-    .slice(0, 3);
+    .sort((x, y) => Number(!!y.timeLog?.some((e) => e.e === null)) - Number(!!x.timeLog?.some((e) => e.e === null)) || Number(x.done) - Number(y.done) || (x.date || '9').localeCompare(y.date || '9'))
+    .slice(0, 4);
   const accent = project?.color || color;
   return (
-    <div className={`atask ${running ? 'running' : ''}`} style={{ ['--tc' as string]: accent }}>
+    <div className={`atask ${running ? 'running' : ''} ${tdone ? 'tdone' : ''}`} style={{ ['--tc' as string]: accent }}>
       <div className="atask-top" onClick={() => nav.open({ kind: 'task', task, isNew: false })}>
-        <CheckBox on={isDoneOn(task, date)} size={21} color={accent} onToggle={() => actions.toggleTask(task.id, date)} />
+        <CheckBox on={tdone} size={21} color={accent} onToggle={() => actions.toggleTask(task.id, date)} />
         <div className="grow" style={{ minWidth: 0 }}>
           <div className="atask-ctx">
             {project ? (
@@ -191,7 +216,7 @@ function AreaTask({ task, date, late, color, now }: { task: Task; date: string |
               onDelete={() => actions.deleteSubtask(task.id, st.id)}
             />
           ))}
-          {open.length > shown.length && <div className="area-more" style={{ paddingLeft: 30 }}>+{open.length - shown.length} subtaskuri</div>}
+          {open.length > shown.length && <button type="button" className="area-more" style={{ paddingLeft: 30 }} onClick={() => nav.open({ kind: 'task', task, isNew: false })}>+{open.length - shown.length} subtaskuri</button>}
         </div>
       )}
     </div>
@@ -340,7 +365,8 @@ export function AnalyticsCard() {
     scope.kind === 'area' ? AREA_COLOR[scope.area]
       : scope.kind === 'goal' ? s.goals.find((g) => g.id === scope.id)?.color
         : scope.kind === 'project' ? s.projects.find((p) => p.id === scope.id)?.color
-          : mood;
+          : scope.kind === 'tag' ? s.categories.find((c) => c.id === scope.id)?.color
+            : mood;
   const color = scopeColor || mood;
 
   // breakdown pe categorii (bifate în interval)
@@ -363,6 +389,7 @@ export function AnalyticsCard() {
     { v: 'area:personal', l: 'Personal' },
     ...s.goals.filter((g) => !g.archived).map((g) => ({ v: `goal:${g.id}`, l: `🎯 ${g.title}` })),
     ...s.projects.filter((p) => !p.archived).map((p) => ({ v: `project:${p.id}`, l: `📁 ${p.name}` })),
+    ...s.categories.filter((c) => !c.parentId).flatMap((c) => [c, ...s.categories.filter((k) => k.parentId === c.id)]).map((c) => ({ v: `tag:${c.id}`, l: `🏷 ${c.parentId ? '   ' + (s.categories.find((x) => x.id === c.parentId)?.name || '') + ' › ' : ''}${c.name}` })),
   ];
   const scopeValue = scope.kind === 'all' ? 'all' : scope.kind === 'area' ? `area:${scope.area}` : `${scope.kind}:${scope.id}`;
 
@@ -380,7 +407,7 @@ export function AnalyticsCard() {
             value={scopeValue}
             onChange={(e) => {
               const [k, id] = e.target.value.split(':');
-              setScope(k === 'all' ? { kind: 'all' } : k === 'area' ? { kind: 'area', area: id as Area } : { kind: k as 'goal' | 'project', id });
+              setScope(k === 'all' ? { kind: 'all' } : k === 'area' ? { kind: 'area', area: id as Area } : { kind: k as 'goal' | 'project' | 'tag', id });
             }}
           >
             {scopeOptions.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
@@ -509,6 +536,159 @@ export function UpcomingCard({ today }: { today: string }) {
           </button>
         ))}
         {items.length === 0 && goalDl.length === 0 && <div className="area-empty">Niciun termen important în următoarele 7 zile.</div>}
+      </div>
+    </div>
+  );
+}
+
+/* ═════════ Timp pe taguri (cu comparație față de perioada anterioară) ═════════ */
+export function TagTimeCard() {
+  const s = useStore((s) => s);
+  const [rng, setRng] = useState<'7' | '30' | '90'>('7');
+  const [open, setOpen] = useState<string | null>(null);
+  const n = +rng;
+  const today = todayKey();
+  const from = addDays(today, -(n - 1));
+  const pFrom = addDays(from, -n);
+  const pTo = addDays(from, -1);
+  const cats = s.categories;
+  const roots = cats.filter((c) => !c.parentId);
+  const doneIn = (ts: Task[], a: string, b: string) =>
+    ts.reduce((acc, t) => acc + (t.repeat === 'none' ? (t.status === 'done' && t.completedAt && keyOf(t.completedAt) >= a && keyOf(t.completedAt) <= b ? 1 : 0) : t.doneDates.filter((d) => d >= a && d <= b).length), 0);
+  const stat = (ids: (string | null)[]) => {
+    const ts = s.tasks.filter((t) => ids.includes(t.categoryId));
+    const cur = trackedInRange(ts, from, today);
+    const prev = trackedInRange(ts, pFrom, pTo);
+    return { cur, prev, done: doneIn(ts, from, today), avg: 0 };
+  };
+  const rows = [
+    ...roots.map((r) => {
+      const kids = cats.filter((c) => c.parentId === r.id);
+      const st = stat([r.id, ...kids.map((k) => k.id)]);
+      return { id: r.id, name: r.name, color: r.color, icon: r.icon, ...st, kids: kids.map((k) => ({ id: k.id, name: k.name, color: k.color, ...stat([k.id]) })) };
+    }),
+    { id: 'none', name: 'Fără tag', color: '#8b93a7', icon: 'tag', ...stat([null]), kids: [] as { id: string; name: string; color: string; cur: number; prev: number; done: number }[] },
+  ].filter((r) => r.cur > 0 || r.prev > 0 || r.done > 0);
+  rows.sort((a, b) => b.cur - a.cur);
+  const max = Math.max(1, ...rows.map((r) => Math.max(r.cur, r.prev)));
+  const total = rows.reduce((a, r) => a + r.cur, 0);
+  const totalPrev = rows.reduce((a, r) => a + r.prev, 0);
+  const delta = (cur: number, prev: number) => (prev ? Math.round(((cur - prev) / prev) * 100) : null);
+  const D = ({ cur, prev }: { cur: number; prev: number }) => {
+    const d = delta(cur, prev);
+    if (d === null) return cur ? <em className="tt-delta new">nou</em> : null;
+    return <em className={`tt-delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}`}>{d > 0 ? '▲' : d < 0 ? '▼' : '='} {Math.abs(d)}%</em>;
+  };
+  return (
+    <div className="dcard">
+      <div className="dcard-h">
+        <span className="dcard-t"><Timer size={16} /> Timp pe taguri</span>
+        <div className="seg-mini">
+          {(['7', '30', '90'] as const).map((r) => <button key={r} type="button" className={rng === r ? 'on' : ''} onClick={() => setRng(r)}>{r}z</button>)}
+        </div>
+      </div>
+      <div className="tt-sum">
+        <div><span>Total lucrat</span><b>{fmtSpan(total)}</b><D cur={total} prev={totalPrev} /></div>
+        <div><span>Perioada anterioară</span><b className="faint-b">{fmtSpan(totalPrev)}</b></div>
+      </div>
+      {rows.length === 0 && <div className="area-empty">Pune taguri pe taskuri și pornește cronometrul ca să vezi unde merge timpul.</div>}
+      <div className="tt-list">
+        {rows.map((r) => (
+          <div key={r.id} className="tt-row" style={{ ['--tg' as string]: r.color }}>
+            <button type="button" className="tt-head" onClick={() => setOpen(open === r.id ? null : r.id)} disabled={!r.kids.length}>
+              <span className="tp-ico"><Icon name={r.icon} size={15} /></span>
+              <span className="grow ellipsis">{r.name}{r.kids.length > 0 && <small className="faint"> · {r.kids.length} subtaguri</small>}</span>
+              <b>{fmtSpan(r.cur)}</b>
+              <D cur={r.cur} prev={r.prev} />
+            </button>
+            <div className="tt-bars">
+              <i className="cur" style={{ width: `${(r.cur / max) * 100}%` }} />
+              <i className="prev" style={{ width: `${(r.prev / max) * 100}%` }} />
+            </div>
+            <div className="tt-meta">{r.done} bifate · înainte {fmtSpan(r.prev)}{r.done ? ` · ~${fmtSpan(r.cur / r.done)}/task` : ''}</div>
+            {open === r.id && (
+              <div className="tt-kids">
+                {r.kids.filter((k) => k.cur || k.prev || k.done).map((k) => (
+                  <div key={k.id} className="tt-kid" style={{ ['--tg' as string]: k.color }}>
+                    <span className="tp-dot" />
+                    <span className="grow ellipsis">{k.name}</span>
+                    <span className="tiny faint">{k.done} bifate</span>
+                    <b>{fmtSpan(k.cur)}</b>
+                    <D cur={k.cur} prev={k.prev} />
+                  </div>
+                ))}
+                {!r.kids.some((k) => k.cur || k.prev || k.done) && <div className="tiny faint">Niciun subtag cu activitate în perioadă.</div>}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="tiny faint" style={{ marginTop: 10 }}>Bara plină = perioada curentă, bara subțire = perioada anterioară ({n} zile). ▼ verde = lucrezi mai repede.</div>
+    </div>
+  );
+}
+
+/* ═════════ Plan pe săptămână ═════════ */
+export function WeekCard({ today }: { today: string }) {
+  const s = useStore((s) => s);
+  const [start, setStart] = useState(startOfWeek(today));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  const thisWeek = start === startOfWeek(today);
+  let total = 0;
+  let totalDone = 0;
+  const cols = days.map((k) => {
+    const occ = occurrencesOn(s.tasks, k);
+    const subs = s.tasks.flatMap((t) => t.subtasks.filter((st) => st.date === k).map((st) => ({ t, st })));
+    total += occ.length + subs.length;
+    totalDone += occ.filter((o) => o.done).length + subs.filter((x) => x.st.done).length;
+    const mins = occ.reduce((a, o) => a + (o.task.time ? o.task.duration : o.task.estimate ?? 0), 0);
+    return { k, occ, subs, mins };
+  });
+  const maxLoad = Math.max(1, ...cols.map((c) => c.occ.length + c.subs.length));
+  return (
+    <div className="dcard week">
+      <div className="dcard-h">
+        <span className="dcard-t"><CalendarClock size={16} /> {thisWeek ? 'Săptămâna asta' : `Săptămâna ${fmtShort(days[0])} – ${fmtShort(days[6])}`}</span>
+        <div className="row" style={{ gap: 6 }}>
+          <span className="tiny faint">{totalDone}/{total} gata</span>
+          <div className="day-nav">
+            <button type="button" onClick={() => setStart(addDays(start, -7))} aria-label="Săptămâna anterioară"><CaretLeft size={15} /></button>
+            <button type="button" className={`day-lbl ${thisWeek ? '' : 'off'}`} onClick={() => setStart(startOfWeek(today))}>Acum</button>
+            <button type="button" onClick={() => setStart(addDays(start, 7))} aria-label="Săptămâna următoare"><CaretRight size={15} /></button>
+          </div>
+        </div>
+      </div>
+      <div className="week-grid">
+        {cols.map(({ k, occ, subs, mins }) => {
+          const d = fromKey(k);
+          const load = occ.length + subs.length;
+          const doneN = occ.filter((o) => o.done).length + subs.filter((x) => x.st.done).length;
+          return (
+            <div key={k} className={`wk-day ${k === today ? 'today' : ''} ${k < today ? 'past' : ''}`}>
+              <div className="wk-head">
+                <span className="wk-wd">{WEEKDAYS_SHORT[d.getDay()]}</span>
+                <span className="wk-n">{d.getDate()}</span>
+                <span className="wk-cnt">{load ? `${doneN}/${load}` : '—'}</span>
+              </div>
+              <div className="wk-load"><i style={{ width: `${(load / maxLoad) * 100}%` }} /></div>
+              <div className="wk-items">
+                {occ.slice(0, 5).map((o) => (
+                  <button key={o.task.id} type="button" className={`wk-item ${o.done ? 'done' : ''}`} style={{ ['--ac' as string]: AREA_COLOR[o.task.area] }} onClick={() => nav.open({ kind: 'task', task: o.task, isNew: false })}>
+                    <i />{o.task.time && <small>{o.task.time}</small>}<span className="ellipsis">{o.task.title}</span>
+                  </button>
+                ))}
+                {subs.slice(0, 4).map(({ t, st }) => (
+                  <button key={st.id} type="button" className={`wk-item sub ${st.done ? 'done' : ''}`} style={{ ['--ac' as string]: AREA_COLOR[t.area] }} onClick={() => nav.open({ kind: 'task', task: t, isNew: false })}>
+                    <span className="ellipsis">↳ {st.title}</span>
+                  </button>
+                ))}
+                {occ.length + subs.length > 9 && <small className="faint">+{occ.length + subs.length - 9}</small>}
+                {load === 0 && <span className="wk-free">liber</span>}
+              </div>
+              {mins > 0 && <div className="wk-mins">~{fmtMin(mins)}</div>}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

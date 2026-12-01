@@ -157,3 +157,5 @@ export const ArrowCounterClockwise = make(PArrowCounterClockwise, true);
 export const PenNib = make(PPenNib);
 export const CalendarBlank = make(PCalendarBlank);
 export const PencilSimple = make(PPencilSimple);
+export const CaretLeft = make(PCaretLeft, true);
+export const CaretRight = make(PCaretRight, true);

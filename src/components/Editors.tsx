@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Folder, Archive, ArrowRight, Ban, Briefcase, CalendarClock, Gauge, Check, Download, LogOut, Minus, Plus, Repeat2, RotateCcw, Target, Trash2, Upload, User, X } from './icons';
+import { FolderSimple, Folder, Archive, ArrowRight, Ban, Briefcase, CalendarClock, Gauge, Check, Download, LogOut, Minus, Plus, Repeat2, RotateCcw, Target, Trash2, Upload, User, X } from './icons';
 import { ThemeId } from '../types';
 import { useSession } from '../sync';
 import { authApi, cloudEnabled } from '../firebase';
@@ -172,7 +172,8 @@ export function ProjectEditor({ initial, isNew }: { initial: Project; isNew: boo
 /* ───────── Goal ───────── */
 export function GoalEditor({ initial, isNew }: { initial: Goal; isNew: boolean }) {
   const [g, setG] = useState(initial);
-  const [page, setPage] = useState<null | 'icon' | 'deadline' | 'start' | 'metric'>(null);
+  const [page, setPage] = useState<null | 'icon' | 'deadline' | 'start' | 'metric' | 'project'>(null);
+  const gProjects = useStore((s) => s.projects.filter((p) => !p.archived));
   const [mDraft, setMDraft] = useState({
     name: initial.metric?.name || '',
     unit: initial.metric?.unit || '',
@@ -182,6 +183,8 @@ export function GoalEditor({ initial, isNew }: { initial: Goal; isNew: boolean }
   const up = (x: Partial<Goal>) => setG((o) => ({ ...o, ...x }));
   const save = () => {
     actions.saveGoal({ ...g, title: g.title.trim() });
+    // acțiunile obiectivului apar și în proiectul ales
+    if ((g.projectId || null) !== (initial.projectId || null) || g.projectId) actions.linkGoalProject(g.id, g.projectId || null);
     nav.close();
     nav.toast(isNew ? 'Obiectiv creat — adaugă acțiuni!' : 'Salvat');
   };
@@ -190,6 +193,24 @@ export function GoalEditor({ initial, isNew }: { initial: Goal; isNew: boolean }
 
   if (page === 'icon')
     return <Sheet {...sheetProps}><SubPage title="Icon" onBack={() => setPage(null)}><IconPicker value={g.icon} color={g.color} onChange={(icon) => { up({ icon }); setPage(null); }} /></SubPage></Sheet>;
+  if (page === 'project')
+    return (
+      <Sheet {...sheetProps}>
+        <SubPage title="Proiect pentru acțiuni" onBack={() => setPage(null)}>
+          <div className="wiz-note" style={{ marginTop: 0, marginBottom: 14 }}>
+            <FolderSimple size={15} /> Acțiunile obiectivului vor apărea și în acest proiect (inclusiv cele existente fără proiect).
+          </div>
+          <OptionList<string | null>
+            value={g.projectId || null}
+            onSelect={(projectId) => { up({ projectId }); setPage(null); }}
+            options={[
+              { value: null, label: 'Fără proiect', icon: <Ban size={18} />, color: 'var(--text-3)' },
+              ...gProjects.map((p) => ({ value: p.id as string | null, label: p.name, hint: p.area === 'work' ? 'Work' : 'Personal', icon: <Icon name={p.icon} size={18} />, color: p.color })),
+            ]}
+          />
+        </SubPage>
+      </Sheet>
+    );
   if (page === 'start')
     return (
       <Sheet {...sheetProps}>
@@ -262,6 +283,7 @@ export function GoalEditor({ initial, isNew }: { initial: Goal; isNew: boolean }
       <div style={{ marginTop: 16 }}><AreaSeg value={g.area} onChange={(area) => up({ area })} /></div>
       <PropGroup title="SMART">
         <PropRow icon={<Gauge size={16} />} color="linear-gradient(135deg,#34d399,#059669)" label="Indicator" value={g.metric ? `${g.metric.start} → ${g.metric.target} ${g.metric.unit}` : 'Doar acțiuni'} muted={!g.metric} onClick={() => setPage('metric')} />
+        <PropRow icon={<FolderSimple size={16} />} color="#8b5cf6" label="Proiect" value={gProjects.find((p) => p.id === g.projectId)?.name || 'Niciunul'} muted={!g.projectId} onClick={() => setPage('project')} />
         <PropRow icon={<CalendarClock size={16} />} color="linear-gradient(135deg,#60a5fa,#2563eb)" label="Start" value={fmtShort(g.startDate)} onClick={() => setPage('start')} />
         <PropRow icon={<CalendarClock size={16} />} color="linear-gradient(135deg,#fb7185,#e11d48)" label="Termen" value={g.deadline ? fmtShort(g.deadline) : 'Fără termen'} muted={!g.deadline} onClick={() => setPage('deadline')} />
         <PropRow icon={<Icon name={g.icon} size={16} />} color={g.color} label="Icon" value="Schimbă" muted onClick={() => setPage('icon')} />
@@ -531,13 +553,24 @@ export function SettingsSheet() {
       </div>
 
       <div className="field">
-        <label>Categorii</label>
+        <label>Taguri și subtaguri</label>
         <div className="group">
-          {categories.map((c) => (
-            <div key={c.id} className="group-row">
-              <span className="lead" style={{ background: c.color }}><Icon name={c.icon} size={16} /></span>
+          {categories.filter((c) => !c.parentId).flatMap((r) => [r, ...categories.filter((c) => c.parentId === r.id)]).map((c) => (
+            <div key={c.id} className={`group-row ${c.parentId ? 'tag-child' : ''}`}>
+              <span className="lead" style={{ background: c.color, width: c.parentId ? 22 : undefined, height: c.parentId ? 22 : undefined }}>{c.parentId ? null : <Icon name={c.icon} size={16} />}</span>
               <input className="bare" value={c.name} onChange={(e) => actions.saveCategory({ ...c, name: e.target.value })} />
-              <button className="faint" onClick={() => confirm(`Ștergi categoria „${c.name}"?`) && actions.deleteCategory(c.id)}><X size={17} /></button>
+              {!c.parentId && (
+                <button
+                  className="faint small"
+                  onClick={() => {
+                    const n = prompt(`Subtag nou în „${c.name}”:`);
+                    if (n && n.trim()) actions.saveCategory({ id: uid(), name: n.trim(), color: COLORS[(categories.length + 2) % COLORS.length], icon: 'tag', parentId: c.id });
+                  }}
+                >
+                  + subtag
+                </button>
+              )}
+              <button className="faint" onClick={() => confirm(c.parentId ? `Ștergi subtagul „${c.name}"?` : `Ștergi tagul „${c.name}" și subtagurile lui?`) && actions.deleteCategory(c.id)}><X size={17} /></button>
             </div>
           ))}
           <form
@@ -545,7 +578,7 @@ export function SettingsSheet() {
             onSubmit={(e) => {
               e.preventDefault();
               if (!newCat.trim()) return;
-              actions.saveCategory({ id: uid(), name: newCat.trim(), color: catColor, icon: 'sparkles' });
+              actions.saveCategory({ id: uid(), name: newCat.trim(), color: catColor, icon: 'tag', parentId: null });
               setNewCat('');
               setCatColor(COLORS[(COLORS.indexOf(catColor) + 1) % COLORS.length]);
             }}
@@ -553,7 +586,7 @@ export function SettingsSheet() {
             <button type="button" className="lead" style={{ background: catColor }} onClick={() => setCatColor(COLORS[(COLORS.indexOf(catColor) + 1) % COLORS.length])}>
               <Plus size={16} />
             </button>
-            <input className="bare" placeholder="Categorie nouă (ex: Familie)" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+            <input className="bare" placeholder="Tag nou (ex: Necesități, Social media)" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
           </form>
         </div>
       </div>

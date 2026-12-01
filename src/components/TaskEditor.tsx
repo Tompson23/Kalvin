@@ -8,6 +8,7 @@ import { actions, AREA_COLOR, getState, uid, useStore } from '../store';
 import { IMPACT_LABEL, actionWeight, allEntries, fmtClock, fmtSpan, goalStats, logMs, runningEntry, trackedMs } from '../logic';
 import { useNow } from './Timer';
 import { SubtaskLine } from './SubtaskLine';
+import { TagPicker, tagPath } from './TagPicker';
 import { addDays, diffDays, fmtDuration, fmtShort, minToTime, relativeLabel, timeToMin, todayKey, weekday, WEEKDAYS_MON_FIRST, WEEKDAYS_SHORT } from '../date';
 import { nav } from '../ui';
 import { Segmented, Sheet } from './ui';
@@ -435,18 +436,11 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
       );
     } else {
       content = (
-        <OptionList<string | null>
-          value={t.categoryId}
-          onSelect={(categoryId) => { up({ categoryId }); back(); }}
-          options={[
-            { value: null, label: 'Fără categorie', icon: <Ban size={18} />, color: 'var(--text-3)' },
-            ...categories.map((c) => ({ value: c.id as string | null, label: c.name, icon: <Icon name={c.icon} size={18} />, color: c.color })),
-          ]}
-        />
+        <TagPicker value={t.categoryId} onSelect={(categoryId) => { up({ categoryId }); back(); }} />
       );
     }
     const titles: Record<Exclude<Page, null>, string> = {
-      end: 'Durată pe mai multe zile', date: 'Data', time: 'Ora și durata', repeat: 'Repetă', priority: 'Prioritate', status: 'Status', project: 'Proiect', goal: 'Obiectiv', category: 'Categorie', role: 'Rol în obiectiv', track: 'Cronometru',
+      end: 'Durată pe mai multe zile', date: 'Data', time: 'Ora și durata', repeat: 'Repetă', priority: 'Prioritate', status: 'Status', project: 'Proiect', goal: 'Obiectiv', category: 'Tag', role: 'Rol în obiectiv', track: 'Cronometru',
     };
     return (
       <Sheet title={isNew ? 'Task nou' : 'Task'} onClose={nav.close} onDone={done} doneLabel={isNew ? 'Adaugă' : 'Salvează'} doneDisabled={!t.title.trim()}>
@@ -546,8 +540,8 @@ export function TaskEditor({ initial, isNew }: { initial: Task; isNew: boolean }
         <PropRow
           icon={category ? <Icon name={category.icon} size={16} /> : <Tag size={16} />}
           color={category ? category.color : 'linear-gradient(135deg,#fbbf24,#d97706)'}
-          label="Categorie"
-          value={category?.name || 'Niciuna'}
+          label="Tag"
+          value={category ? tagPath(category, categories) : 'Niciunul'}
           muted={!category}
           onClick={() => setPage('category')}
         />

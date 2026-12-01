@@ -5,6 +5,7 @@ import { actions, AREA_COLOR, useStore } from '../store';
 import { fmtSpan, goalStats, isDoneOn, isRunning, lastDay, spanInfo, trackedMs } from '../logic';
 import { TimerButton } from './Timer';
 import { SubtaskLine } from './SubtaskLine';
+import { tagPath } from './TagPicker';
 import { addDays, fmtDuration, relativeLabel, todayKey } from '../date';
 import { haptic, nav } from '../ui';
 import { Check } from './ui';
@@ -26,6 +27,7 @@ export function TaskRow({
 }: { task: Task; date: string | null; showDate?: boolean; hideProject?: boolean; compact?: boolean }) {
   const project = useStore((s) => (task.projectId ? s.projects.find((p) => p.id === task.projectId) : undefined));
   const category = useStore((s) => (task.categoryId ? s.categories.find((c) => c.id === task.categoryId) : undefined));
+  const allCats = useStore((s) => s.categories);
   const goal = useStore((s) => {
     const gid = task.goalId || (task.projectId ? s.projects.find((p) => p.id === task.projectId)?.goalId : null);
     return gid ? s.goals.find((g) => g.id === gid) : undefined;
@@ -153,7 +155,7 @@ export function TaskRow({
               )}
               {category && (
                 <span>
-                  <Icon name={category.icon} size={11} color={category.color} /> {category.name}
+                  <Icon name={category.icon} size={11} color={category.color} /> {tagPath(category, allCats)}
                 </span>
               )}
               {goal && (

@@ -11,7 +11,7 @@ import { Icon } from '../components/Icon';
 import { Timeline } from '../components/Timeline';
 import { QuickAdd } from '../components/QuickAdd';
 import { KalvinDashboardWidget } from '../kalvin/KalvinWidgets';
-import { AnalyticsCard, AreaSplit, GoalsCard, KpiRow, PomodoroCard, QuickActions, UpcomingCard } from './dashboard';
+import { AnalyticsCard, AreaDay, TagTimeCard, WeekCard, GoalsCard, KpiRow, PomodoroCard, QuickActions, UpcomingCard } from './dashboard';
 
 export function useToday() {
   const [k, setK] = useState(todayKey());
@@ -88,10 +88,13 @@ export function Today() {
           <KpiRow today={today} />
           <QuickActions />
         </div>
-        <div className="d-areas"><AreaSplit today={today} /></div>
+        <div className="d-work"><AreaDay area="work" today={today} /></div>
+        <div className="d-week"><WeekCard today={today} /></div>
         <div className="d-goals"><GoalsCard /></div>
         <div className="d-pomo"><PomodoroCard today={today} /></div>
+        <div className="d-personal"><AreaDay area="personal" today={today} /></div>
         <div className="d-analytics"><AnalyticsCard /></div>
+        <div className="d-tags"><TagTimeCard /></div>
         <div className="d-upcoming"><UpcomingCard today={today} /></div>
         <div className="d-habits dcard">
       {/* Habits */}

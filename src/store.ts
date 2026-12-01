@@ -374,7 +374,19 @@ export const actions = {
   },
   /** Creează un obiectiv împreună cu acțiunile lui inițiale */
   createGoalWithTasks(g: Goal, tasks: Task[]) {
-    setState((s) => ({ ...s, goals: [...s.goals, g], tasks: [...s.tasks, ...tasks] }));
+    setState((s) => ({
+      ...s,
+      goals: [...s.goals, g],
+      tasks: [...s.tasks, ...tasks.map((t) => (g.projectId && !t.projectId ? { ...t, projectId: g.projectId } : t))],
+    }));
+  },
+  /** Leagă obiectivul de un proiect: acțiunile fără proiect sunt mutate în el (sincronizare) */
+  linkGoalProject(goalId: string, projectId: string | null) {
+    setState((s) => ({
+      ...s,
+      goals: s.goals.map((g) => (g.id === goalId ? { ...g, projectId } : g)),
+      tasks: projectId ? s.tasks.map((t) => (t.goalId === goalId && !t.projectId ? { ...t, projectId } : t)) : s.tasks,
+    }));
   },
   setStatus(id: string, status: Task['status']) {
     setState((s) => ({
@@ -464,8 +476,12 @@ export const actions = {
   deleteCategory(id: string) {
     setState((s) => ({
       ...s,
-      categories: s.categories.filter((c) => c.id !== id),
-      tasks: s.tasks.map((t) => (t.categoryId === id ? { ...t, categoryId: null } : t)),
+      // ștergerea unui tag principal șterge și subtagurile lui
+      categories: s.categories.filter((c) => c.id !== id && c.parentId !== id),
+      tasks: s.tasks.map((t) => {
+        const gone = t.categoryId === id || s.categories.some((c) => c.id === t.categoryId && c.parentId === id);
+        return gone ? { ...t, categoryId: null } : t;
+      }),
     }));
   },
   setTheme(theme: ThemeId) {
