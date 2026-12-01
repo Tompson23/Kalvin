@@ -73,7 +73,7 @@ export function AuthScreen({ onIntro }: { onIntro?: () => void }) {
     <div className="auth">
       <div className="auth-art">
         <KalvinOrb state="normal" size={96} style={{ marginBottom: 22 }} />
-        <h1 className="brand-word big">KALVIN</h1>
+        <h1 className="brand-word big">kalvin</h1>
         <p>Taskuri, proiecte, obiective și obiceiuri — work și personal, sincronizate pe toate dispozitivele tale.</p>
         <ul className="auth-points">
           <li>Planifică ziua pe listă sau timeline</li>

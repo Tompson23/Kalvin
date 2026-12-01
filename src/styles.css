@@ -2519,14 +2519,14 @@ kbd {
 [data-theme='clean'] .qa-when.w-today { color: var(--accent); }
 [data-theme='clean'] .qa-when.w-tomorrow { color: #b7791f; }
 @media (max-width: 380px) { .qa-when { padding: 6px 8px; font-size: 0; gap: 0; } .qa-when svg { width: 16px; height: 16px; } }
-/* Logo: Riosark Bold, doar literele K A L V I N (subset ~1.6 KB) */
-@font-face { font-family: 'Riosark Kalvin'; src: url('./assets/fonts/riosark-bold-kalvin.woff2') format('woff2'); font-weight: 700; font-display: block; }
-.brand-word { font-family: 'Riosark Kalvin', var(--font); font-weight: 700; letter-spacing: 0.24em; font-size: 15px; background: linear-gradient(180deg, #fff, rgba(230,238,255,.7)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.brand-word.big { font-size: 38px; letter-spacing: 0.22em; margin: 0 0 8px; }
+/* Logo: Glacial Indifference Bold (OFL), doar literele k a l v i n (subset ~1 KB) */
+@font-face { font-family: 'Kalvin Logo'; src: url('./assets/fonts/glacial-bold-kalvin.woff2') format('woff2'); font-weight: 700; font-display: block; }
+.brand-word { font-family: 'Kalvin Logo', var(--font); font-weight: 700; letter-spacing: 0.01em; font-size: 21px; line-height: 1; background: linear-gradient(180deg, #fff, rgba(230,238,255,.7)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand-word.big { font-size: 52px; letter-spacing: 0.01em; margin: 0 0 8px; }
 .brand { gap: 12px !important; }
 .brand-orb .korb-fx, .brand-orb .korb-floor { display: none; }
 [data-theme='clean'] .brand-word { background: linear-gradient(180deg, #111418, #3a3f47); -webkit-background-clip: text; background-clip: text; }
-@media (min-width: 960px) { .brand-word.big { font-size: 52px; } }
+@media (min-width: 960px) { .brand-word.big { font-size: 68px; } }
 
 /* ═════════════════ Editor / sheets — premium glass v2 ═════════════════ */
 :root:not([data-theme='clean']) .sheet-backdrop { background: rgba(2, 3, 6, 0.5); backdrop-filter: blur(10px) saturate(120%); -webkit-backdrop-filter: blur(10px) saturate(120%); }
