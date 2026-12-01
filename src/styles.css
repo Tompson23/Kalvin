@@ -2519,3 +2519,9 @@ kbd {
 [data-theme='clean'] .qa-when.w-today { color: var(--accent); }
 [data-theme='clean'] .qa-when.w-tomorrow { color: #b7791f; }
 @media (max-width: 380px) { .qa-when { padding: 6px 8px; font-size: 0; gap: 0; } .qa-when svg { width: 16px; height: 16px; } }
+.brand-word { font-weight: 800; letter-spacing: 0.28em; font-size: 15px; background: linear-gradient(180deg, #fff, rgba(230,238,255,.7)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand-word.big { font-size: 38px; letter-spacing: 0.22em; margin: 0 0 8px; }
+.brand { gap: 12px !important; }
+.brand-orb .korb-fx, .brand-orb .korb-floor { display: none; }
+[data-theme='clean'] .brand-word { background: linear-gradient(180deg, #111418, #3a3f47); -webkit-background-clip: text; background-clip: text; }
+@media (min-width: 960px) { .brand-word.big { font-size: 52px; } }

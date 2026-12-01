@@ -42,7 +42,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
   return (
     <div className="intro">
       <div className="intro-top">
-        <span className="intro-brand"><img src="./icon-192.png" alt="" /> Kalvin</span>
+        <span className="intro-brand"><KalvinOrb state="normal" size={30} label={false} className="brand-orb" /> <span className="brand-word">KALVIN</span></span>
         {!last && <button className="intro-skip" onClick={onDone}>Sari peste</button>}
       </div>
       <div

@@ -255,8 +255,8 @@ function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="brand">
-        <img src="./icon-192.png" alt="" />
-        <span>Kalvin</span>
+        <KalvinOrb state="normal" size={34} label={false} className="brand-orb" />
+        <span className="brand-word">KALVIN</span>
       </div>
       <button className="btn primary block" onClick={quickAdd}>
         <Plus size={17} /> Task nou <kbd>N</kbd>
