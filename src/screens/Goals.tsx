@@ -12,7 +12,7 @@ import { TaskRow } from '../components/TaskRow';
 import { Icon } from '../components/Icon';
 import { ProjectMark } from '../components/ProjectMark';
 import { AreaChips } from './Today';
-import { InlineAdd } from './Projects';
+import { QuickAdd } from '../components/QuickAdd';
 
 export function Goals() {
   const [filter, setFilter] = useState<AreaFilter>('all');
@@ -258,10 +258,7 @@ export function GoalDetail({ id }: { id: string }) {
             ))}
           </div>
           {openActions.length === 0 && <p className="small faint" style={{ margin: '4px 6px 10px' }}>Nicio acțiune deschisă. Adaugă pașii care te duc la obiectiv.</p>}
-          <InlineAdd
-            placeholder="Adaugă o acțiune (crește %)…"
-            onAdd={(title) => actions.saveTask(newTask({ title, goalId: g.id, area: g.area, date: null, goalRole: 'action' }))}
-          />
+          <QuickAdd area={g.area} goalId={g.id} goalRole="action" placeholder="Acțiune nouă (crește %)…" />
 
           <div className="section-title">
             <span>Rutine de susținere · {st.supports.length}</span>

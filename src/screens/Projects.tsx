@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Archive, ArrowLeft, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, FolderPlus, Inbox, KanbanSquare, List, MoreHorizontal, Plus } from '../components/icons';
+import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, FolderPlus, Inbox, KanbanSquare, List, MoreHorizontal, Plus } from '../components/icons';
 import { AreaFilter, Project, Status, Task } from '../types';
 import { actions, AREA_LABEL, newProject, newTask, useStore } from '../store';
 import { isDoneOn, matchesArea, projectProgress } from '../logic';
@@ -9,6 +9,7 @@ import { Badge, Empty, PBar, Ring, Segmented, shade } from '../components/ui';
 import { TaskRow } from '../components/TaskRow';
 import { Icon } from '../components/Icon';
 import { ProjectMark } from '../components/ProjectMark';
+import { QuickAdd } from '../components/QuickAdd';
 import { fmtSpan, lastDay, trackedMs } from '../logic';
 import { AreaChips } from './Today';
 
@@ -183,7 +184,7 @@ export function ProjectDetail({ id }: { id: string }) {
           <div className="task-list">
             {open.map((t) => <TaskRow key={t.id} task={t} date={t.repeat === 'none' ? t.date : today} showDate hideProject />)}
           </div>
-          <InlineAdd onAdd={(title) => actions.saveTask(newTask({ title, projectId: p.id, area: p.area, date: null }))} placeholder="Adaugă task în proiect…" />
+          <QuickAdd area={p.area} projectId={p.id} goalId={p.goalId} placeholder="Task nou în proiect…" />
           {done.length > 0 && (
             <>
               <div className="section-title">
@@ -216,7 +217,7 @@ export function ProjectDetail({ id }: { id: string }) {
                   ))}
                 </div>
                 {c.s !== 'done' && (
-                  <InlineAdd onAdd={(title) => actions.saveTask(newTask({ title, projectId: p.id, area: p.area, date: null, status: c.s }))} placeholder="Card nou…" />
+                  <QuickAdd area={p.area} projectId={p.id} goalId={p.goalId} status={c.s} when="none" placeholder="Card nou…" />
                 )}
               </div>
             );
@@ -235,26 +236,7 @@ export function sortTasks(a: Task, b: Task) {
   return a.createdAt - b.createdAt;
 }
 
-export function InlineAdd({ onAdd, placeholder }: { onAdd: (title: string) => void; placeholder: string }) {
-  const [v, setV] = useState('');
-  return (
-    <form
-      className="quick-add"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!v.trim()) return;
-        onAdd(v.trim());
-        setV('');
-      }}
-    >
-      <Plus size={18} color="var(--text-3)" />
-      <input value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} enterKeyHint="done" />
-      <button type="submit" className="qa-btn" disabled={!v.trim()} aria-label="Adaugă">
-        <ArrowUp size={18} strokeWidth={2.4} />
-      </button>
-    </form>
-  );
-}
+export { QuickAdd as InlineAdd } from '../components/QuickAdd';
 
 /* ───────── Inbox ───────── */
 export function InboxScreen() {
@@ -274,7 +256,7 @@ export function InboxScreen() {
       <div className="task-list" style={{ marginTop: 14 }}>
         {list.map((t) => <TaskRow key={t.id} task={t} date={null} />)}
       </div>
-      <InlineAdd placeholder="Notează rapid o idee sau un task…" onAdd={(title) => actions.saveTask(newTask({ title, date: null, area: filter === 'work' ? 'work' : 'personal' }))} />
+      <QuickAdd area={filter === 'work' ? 'work' : 'personal'} when="none" placeholder="Notează o idee…" />
       {list.length === 0 && <Empty icon={<Inbox size={24} />} title="Inbox gol" sub="Tot ce notezi fără dată ajunge aici." />}
       <button className="btn block" style={{ marginTop: 18 }} onClick={() => nav.open({ kind: 'task', task: newTask({ date: null }), isNew: true })}>
         <Plus size={16} /> Task detaliat

@@ -178,6 +178,19 @@ export function TaskRow({
                   <i className="sub-chip-bar"><b style={{ width: `${(subDone / task.subtasks.length) * 100}%`, background: color }} /></i>
                 </button>
               )}
+              {task.subtasks.length === 0 && !done && !compact && (
+                <button
+                  type="button"
+                  className="add-sub"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    haptic();
+                    setShowSubs(true);
+                  }}
+                >
+                  <Plus size={11} /> Subtask
+                </button>
+              )}
               {task.notes && (
                 <span>
                   <AlignLeft size={11} />
@@ -219,7 +232,15 @@ export function TaskRow({
           }}
         >
           <Plus size={16} />
-          <input value={newSub} onChange={(e) => setNewSub(e.target.value)} placeholder="Adaugă subtask…" enterKeyHint="enter" />
+          <input
+            value={newSub}
+            autoFocus={task.subtasks.length === 0}
+            onChange={(e) => setNewSub(e.target.value)}
+            onBlur={() => { if (!newSub.trim() && task.subtasks.length === 0) setShowSubs(false); }}
+            onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setShowSubs(false); } }}
+            placeholder="Adaugă subtask… (Enter pentru următorul)"
+            enterKeyHint="enter"
+          />
         </form>
       </div>
     )}

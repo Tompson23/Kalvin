@@ -2508,3 +2508,14 @@ kbd {
 [data-theme='clean'] .sub-chip { background: #f1f2f5; }
 [data-theme='clean'] .subs-panel { background: #fafbfc; }
 [data-theme='clean'] .span-tag { color: color-mix(in srgb, var(--sc) 70%, #000) !important; }
+.add-sub { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 600; color: var(--text-3); border: 1px dashed var(--line-2); transition: color .2s, border-color .2s; }
+.add-sub:active, .add-sub:hover { color: var(--text); border-color: var(--text-3); }
+.task.done .add-sub { display: none; }
+.qa-when { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; color: var(--text-2); background: rgba(255,255,255,.06); border: 1px solid var(--line); flex-shrink: 0; }
+.qa-when.w-today { color: color-mix(in srgb, var(--accent) 85%, white); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.qa-when.w-tomorrow { color: #ffc94a; border-color: rgba(255,201,74,.35); }
+.quick-add .qa-more { padding: 6px; }
+[data-theme='clean'] .qa-when { background: #f1f2f5; }
+[data-theme='clean'] .qa-when.w-today { color: var(--accent); }
+[data-theme='clean'] .qa-when.w-tomorrow { color: #b7791f; }
+@media (max-width: 380px) { .qa-when { padding: 6px 8px; font-size: 0; gap: 0; } .qa-when svg { width: 16px; height: 16px; } }
