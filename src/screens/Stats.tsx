@@ -335,7 +335,7 @@ function Kpi({ icon, color, value, label, extra }: { icon: React.ReactNode; colo
   return (
     <div className="glass kpi">
       <div className="row between" style={{ alignItems: 'flex-start' }}>
-        <div className="ico" style={{ background: alpha(color, 0.18), color }}>{icon}</div>
+        <div className="ico" style={{ ['--g' as string]: color }}>{icon}</div>
         {extra}
       </div>
       <div className="mid-num">{value}</div>

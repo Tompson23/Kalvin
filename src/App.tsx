@@ -30,12 +30,12 @@ import { tickPomodoro } from './pomodoro';
 /** laboratorul Kalvin — doar prin URL, nu e legat nicăieri în interfață */
 const LAB = typeof location !== 'undefined' && /[?&]kalvin-lab\b/.test(location.search);
 
-const TABS: { id: Tab; label: string; icon: typeof Sun }[] = [
-  { id: 'today', label: 'Dashboard', icon: KalvinTabIcon as unknown as typeof Sun },
-  { id: 'calendar', label: 'Calendar', icon: CalendarDays },
-  { id: 'projects', label: 'Proiecte', icon: FolderKanban },
-  { id: 'goals', label: 'Obiective', icon: Target },
-  { id: 'stats', label: 'Statistici', icon: BarChart3 },
+const TABS: { id: Tab; label: string; icon: typeof Sun; color: string }[] = [
+  { id: 'today', label: 'Dashboard', icon: KalvinTabIcon as unknown as typeof Sun, color: '' },
+  { id: 'calendar', label: 'Calendar', icon: CalendarDays, color: '#ff6b6b' },
+  { id: 'projects', label: 'Proiecte', icon: FolderKanban, color: '#ffa94d' },
+  { id: 'goals', label: 'Obiective', icon: Target, color: '#c77dff' },
+  { id: 'stats', label: 'Statistici', icon: BarChart3, color: '#4cc9f0' },
 ];
 
 function useTheme() {
@@ -283,15 +283,15 @@ function Sidebar() {
         const on = tab === t.id && !route;
         return (
           <button key={t.id} className={`side-item ${on ? 'on' : ''}`} onClick={() => nav.tab(t.id)}>
-            <I size={18} /> <span className="grow">{t.label}</span> <kbd>{i + 1}</kbd>
+            {t.color ? <span className="side-ico gtile" style={{ ['--g' as string]: t.color }}><I size={16} /></span> : <I size={18} />} <span className="grow">{t.label}</span> <kbd>{i + 1}</kbd>
           </button>
         );
       })}
       <button className={`side-item ${route?.name === 'inbox' ? 'on' : ''}`} onClick={() => { nav.tab('projects'); nav.push({ name: 'inbox' }); }}>
-        <Inbox size={18} /> <span className="grow">Inbox</span> {inboxCount > 0 && <span className="count">{inboxCount}</span>}
+        <span className="side-ico gtile" style={{ ['--g' as string]: '#7c83ff' }}><Inbox size={16} /></span> <span className="grow">Inbox</span> {inboxCount > 0 && <span className="count">{inboxCount}</span>}
       </button>
       <button className={`side-item ${route?.name === 'history' ? 'on' : ''}`} onClick={() => { nav.tab('today'); nav.push({ name: 'history' }); }}>
-        <CheckCircle2 size={18} /> <span className="grow">Istoric</span>
+        <span className="side-ico gtile" style={{ ['--g' as string]: '#51cf66' }}><CheckCircle2 size={16} /></span> <span className="grow">Istoric</span>
       </button>
 
       {projects.length > 0 && (

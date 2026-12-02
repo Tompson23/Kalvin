@@ -198,18 +198,10 @@ export function Empty({ icon, title, sub }: { icon: ReactNode; title: string; su
 }
 
 export function Badge({ color, children, size = 40 }: { color: string; children: ReactNode; size?: number }) {
+  // tile „sticlă”: fundal neutru (negru / alb după temă), simbolul colorat
   return (
-    <div
-      className="badge"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.33,
-        color,
-        background: `linear-gradient(145deg, ${shade(color, 25)}, ${shade(color, -25)})`,
-      }}
-    >
-      <span style={{ color: '#fff', display: 'grid', placeItems: 'center' }}>{children}</span>
+    <div className="badge gtile" style={{ width: size, height: size, borderRadius: size * 0.3, ['--g' as string]: color }}>
+      <span style={{ display: 'grid', placeItems: 'center' }}>{children}</span>
     </div>
   );
 }

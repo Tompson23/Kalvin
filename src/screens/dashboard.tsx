@@ -56,7 +56,7 @@ export function KpiRow({ today }: { today: string }) {
 
 export function QuickActions() {
   const items = [
-    { l: 'Task nou', i: <Plus size={22} />, c: '#e6eeff', f: () => nav.open({ kind: 'task', isNew: true, task: newTask() }) },
+    { l: 'Task nou', i: <Plus size={22} />, c: 'var(--text)', f: () => nav.open({ kind: 'task', isNew: true, task: newTask() }) },
     { l: 'Obiectiv', i: <Target size={22} />, c: '#a855f7', f: () => nav.open({ kind: 'goal', isNew: true, goal: newGoal() }) },
     { l: 'Pomodoro', i: <Timer size={22} />, c: '#ff5b8a', f: () => document.getElementById('pomodoro')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) },
     { l: 'Insights', i: <Sparkle size={22} />, c: '#42f5a7', f: () => kalvinPanel.open() },

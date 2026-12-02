@@ -556,13 +556,13 @@ export function SettingsSheet() {
         <div className="group">
           {habits.map((h) => (
             <button key={h.id} className="group-row" onClick={() => nav.open({ kind: 'habit', habit: h, isNew: false })}>
-              <span className="lead" style={{ background: h.color }}><Icon name={h.icon} size={16} /></span>
+              <span className="lead" style={{ ['--g' as string]: h.color }}><Icon name={h.icon} size={16} /></span>
               <span className="grow">{h.name}</span>
               <span className="val">{h.perDay}×/zi</span>
             </button>
           ))}
           <button className="group-row" style={{ color: 'var(--accent)' }} onClick={() => nav.open({ kind: 'habit', habit: { ...habitTemplate() }, isNew: true })}>
-            <span className="lead" style={{ background: 'rgba(139,123,255,0.15)' }}><Plus size={16} /></span>
+            <span className="lead" style={{ ['--g' as string]: '#8b7bff' }}><Plus size={16} /></span>
             Obicei nou
           </button>
         </div>
@@ -573,7 +573,7 @@ export function SettingsSheet() {
         <div className="group">
           {categories.filter((c) => !c.parentId).flatMap((r) => [r, ...categories.filter((c) => c.parentId === r.id)]).map((c) => (
             <div key={c.id} className={`group-row ${c.parentId ? 'tag-child' : ''}`}>
-              <span className="lead" style={{ background: c.color, width: c.parentId ? 22 : undefined, height: c.parentId ? 22 : undefined }}>{c.parentId ? null : <Icon name={c.icon} size={16} />}</span>
+              <span className={c.parentId ? 'lead swatch' : 'lead'} style={c.parentId ? { background: c.color, width: 22, height: 22 } : { ['--g' as string]: c.color }}>{c.parentId ? null : <Icon name={c.icon} size={16} />}</span>
               <input id={`tagname-${c.id}`} className="bare" value={c.name} onChange={(e) => actions.saveCategory({ ...c, name: e.target.value })} />
               {!c.parentId && (
                 <button
@@ -600,7 +600,7 @@ export function SettingsSheet() {
               setCatColor(COLORS[(COLORS.indexOf(catColor) + 1) % COLORS.length]);
             }}
           >
-            <button type="button" className="lead" style={{ background: catColor }} onClick={() => setCatColor(COLORS[(COLORS.indexOf(catColor) + 1) % COLORS.length])}>
+            <button type="button" className="lead swatch" style={{ background: catColor }} onClick={() => setCatColor(COLORS[(COLORS.indexOf(catColor) + 1) % COLORS.length])}>
               <Plus size={16} />
             </button>
             <input className="bare" placeholder="Tag nou (ex: Necesități, Social media)" value={newCat} onChange={(e) => setNewCat(e.target.value)} enterKeyHint="done" />
@@ -613,7 +613,7 @@ export function SettingsSheet() {
         <label>Ghid</label>
         <div className="group">
           <button className="group-row" onClick={() => { nav.close(); actions.updateSettings({ onboarded: false, onboardStep: 0 }); }}>
-            <span className="lead" style={{ background: 'linear-gradient(135deg,#a78bfa,#7c3aed)' }}><Sparkles size={16} color="#fff" /></span>
+            <span className="lead" style={{ ['--g' as string]: '#a78bfa' }}><Sparkles size={16} /></span>
             <span className="grow">Refă configurarea și turul aplicației</span>
           </button>
         </div>
@@ -623,15 +623,15 @@ export function SettingsSheet() {
         <label>Date · {counts.t} taskuri · {counts.p} proiecte · {counts.g} obiective</label>
         <div className="group">
           <button className="group-row" onClick={exportData}>
-            <span className="lead" style={{ background: 'linear-gradient(135deg,#34d399,#059669)' }}><Download size={16} /></span>
+            <span className="lead" style={{ ['--g' as string]: '#34d399' }}><Download size={16} /></span>
             <span className="grow">Exportă backup (JSON)</span>
           </button>
           <button className="group-row" onClick={() => fileRef.current?.click()}>
-            <span className="lead" style={{ background: 'linear-gradient(135deg,#60a5fa,#2563eb)' }}><Upload size={16} /></span>
+            <span className="lead" style={{ ['--g' as string]: '#60a5fa' }}><Upload size={16} /></span>
             <span className="grow">Importă backup</span>
           </button>
           <button className="group-row" style={{ color: 'var(--bad)' }} onClick={() => { if (confirm('Ștergi TOATE datele din cont? Acțiunea e ireversibilă.')) { actions.reset(); nav.close(); } }}>
-            <span className="lead" style={{ background: 'linear-gradient(135deg,#fb7185,#e11d48)' }}><RotateCcw size={16} color="#fff" /></span>
+            <span className="lead" style={{ ['--g' as string]: '#fb7185' }}><RotateCcw size={16} /></span>
             <span className="grow">Șterge toate datele</span>
           </button>
         </div>

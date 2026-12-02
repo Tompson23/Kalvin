@@ -2944,3 +2944,84 @@ button.area-more { display: block; text-align: left; }
 .inst-steps svg { flex: 0 0 auto; margin-top: 3px; color: var(--accent); }
 .inst-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--text-3); }
 [data-theme='clean'] .inst { background: radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%), #fff; }
+
+/* ═════════════════ Iconițe „glass” (stil Apple) ═════════════════
+   Tile neutru: negru sticlos pe tema întunecată, alb sidefat pe cea deschisă.
+   Culoarea stă în simbol (--g), redat ca un obiect de sticlă colorată. */
+.qaction span { --g: var(--ic); }
+.kpi2-ico { --g: var(--ic); }
+.area-ico { --g: var(--ac); }
+.prop-ico { --g: var(--pc); }
+.tp-ico { --g: var(--tg); }
+.pf-ico { --g: var(--fc); }
+.k-rec-ico { --g: var(--kc); }
+.ob-habit-ico, .ob-goal-ico { --g: var(--hc); }
+.ob-opt-ico { --g: #a1a1aa; }
+.ob-opt-ico.tint, .ob-opt.on .ob-opt-ico { --g: var(--oc); }
+.ob-tour-ico { --g: var(--tc); }
+.ob-recap-ico, .inst-ico { --g: var(--accent); }
+.inst-ico.ok { --g: var(--good); }
+.side-ico { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; margin: -2px 0; }
+
+html[data-theme] :is(.gtile, .lead:not(.swatch), .kpi .ico, .qaction span, .kpi2-ico, .area-ico, .prop-ico, .tp-ico, .pf-ico, .k-rec-ico,
+  .ob-habit-ico, .ob-goal-ico, .ob-opt-ico, .ob-tour-ico, .ob-recap-ico, .inst-ico) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--g);
+  border: 0;
+  background: linear-gradient(180deg, #2c2e36 0%, #17181d 52%, #0c0d11 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.09),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 6px 14px -8px rgba(0, 0, 0, 0.85),
+    0 1px 2px rgba(0, 0, 0, 0.35);
+}
+/* culoarea implicită, cu specificitate zero ca să câștige variabilele de mai sus și cele inline */
+:where(.gtile, .lead, .kpi .ico) { --g: #8b7bff; }
+
+/* luciul de sticlă de sus */
+html[data-theme] :is(.gtile, .lead:not(.swatch), .kpi .ico, .qaction span, .kpi2-ico, .area-ico, .prop-ico, .tp-ico, .pf-ico, .k-rec-ico,
+  .ob-habit-ico, .ob-goal-ico, .ob-opt-ico, .ob-tour-ico, .ob-recap-ico, .inst-ico)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(255, 255, 255, 0.14), transparent 70%),
+    radial-gradient(90% 70% at 50% 115%, color-mix(in srgb, var(--g) 22%, transparent), transparent 70%);
+}
+/* simbolul: sticlă colorată (corp translucid + contur plin + strălucire) */
+html[data-theme] :is(.gtile, .lead:not(.swatch), .kpi .ico, .qaction span, .kpi2-ico, .area-ico, .prop-ico, .tp-ico, .pf-ico, .k-rec-ico,
+  .ob-habit-ico, .ob-goal-ico, .ob-opt-ico, .ob-tour-ico, .ob-recap-ico, .inst-ico) svg {
+  color: var(--g);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--g) 55%, transparent)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+html[data-theme] :is(.gtile, .lead:not(.swatch), .kpi .ico, .qaction span, .kpi2-ico, .area-ico, .prop-ico, .tp-ico, .pf-ico, .k-rec-ico,
+  .ob-habit-ico, .ob-goal-ico, .ob-opt-ico, .ob-tour-ico, .ob-recap-ico, .inst-ico) svg [opacity='0.2'] {
+  opacity: 0.42;
+}
+
+/* tema deschisă: tile alb sidefat */
+html[data-theme='clean'] :is(.gtile, .lead:not(.swatch), .kpi .ico, .qaction span, .kpi2-ico, .area-ico, .prop-ico, .tp-ico, .pf-ico, .k-rec-ico,
+  .ob-habit-ico, .ob-goal-ico, .ob-opt-ico, .ob-tour-ico, .ob-recap-ico, .inst-ico) {
+  background: linear-gradient(180deg, #ffffff 0%, #f6f7f9 55%, #e9ebf0 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 0 0 0.5px rgba(15, 20, 40, 0.08),
+    inset 0 -1px 0 rgba(15, 20, 40, 0.06),
+    0 5px 12px -6px rgba(15, 20, 40, 0.28),
+    0 1px 2px rgba(15, 20, 40, 0.12);
+}
+html[data-theme='clean'] :is(.gtile, .lead:not(.swatch), .kpi .ico, .qaction span, .kpi2-ico, .area-ico, .prop-ico, .tp-ico, .pf-ico, .k-rec-ico,
+  .ob-habit-ico, .ob-goal-ico, .ob-opt-ico, .ob-tour-ico, .ob-recap-ico, .inst-ico)::before {
+  background: radial-gradient(90% 70% at 50% 115%, color-mix(in srgb, var(--g) 16%, transparent), transparent 70%);
+}
+html[data-theme='clean'] :is(.gtile, .lead:not(.swatch), .kpi .ico, .qaction span, .kpi2-ico, .area-ico, .prop-ico, .tp-ico, .pf-ico, .k-rec-ico,
+  .ob-habit-ico, .ob-goal-ico, .ob-opt-ico, .ob-tour-ico, .ob-recap-ico, .inst-ico) svg {
+  color: color-mix(in srgb, var(--g) 88%, #000);
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--g) 45%, transparent));
+}
