@@ -26,7 +26,14 @@ function make(C: PIcon, line = false) {
   const Comp = ({ size = 20, color = 'currentColor', strokeWidth, fill, className, style }: IconProps) => {
     const solid = fill && fill !== 'none';
     const weight = solid ? 'fill' : line ? ((strokeWidth ?? 2) >= 2.6 ? 'bold' : 'regular') : (strokeWidth ?? 2) >= 2.6 ? 'bold' : 'duotone';
-    return <C size={size} color={color} weight={weight} className={className} style={style} aria-hidden />;
+    // a doua variantă (plină / groasă) apare doar în interiorul tile-urilor de iconițe (vezi .ic-t în CSS)
+    const tile = solid ? 'fill' : line ? 'bold' : 'fill';
+    return (
+      <>
+        <C size={size} color={color} weight={weight} className={className ? `ic-n ${className}` : 'ic-n'} style={style} aria-hidden />
+        <C size={size} color={color} weight={tile} className={className ? `ic-t ${className}` : 'ic-t'} style={style} aria-hidden />
+      </>
+    );
   };
   return Comp;
 }
