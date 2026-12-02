@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="172 172 680 680">
+  <defs>
+    <radialGradient id="orb" cx="50%" cy="46%" r="52%"><stop offset="0" stop-color="#050609"/><stop offset=".55" stop-color="#07080c"/><stop offset=".8" stop-color="#11131a"/><stop offset="1" stop-color="#3a3f4d"/></radialGradient>
+    <radialGradient id="bottom" cx="50%" cy="108%" r="46%"><stop offset="0" stop-color="#e6eeff" stop-opacity=".42"/><stop offset="1" stop-color="#e6eeff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="spec" cx="42%" cy="32%" r="60%"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="eye"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="c"><circle cx="512" cy="512" r="330"/></clipPath>
+  </defs>
+  <circle cx="512" cy="512" r="330" fill="url(#orb)"/>
+  <circle cx="512" cy="512" r="330" fill="url(#bottom)"/>
+  <g clip-path="url(#c)">
+    <ellipse cx="420" cy="330" rx="190" ry="110" transform="rotate(-28 420 330)" fill="url(#spec)"/>
+    <circle cx="512" cy="512" r="330" fill="none" stroke="#e6eeff" stroke-opacity=".55" stroke-width="40" filter="url(#soft)"/>
+  </g>
+  <circle cx="512" cy="512" r="328" fill="none" stroke="#f2f6ff" stroke-width="7" stroke-opacity=".9"/>
+  <g filter="url(#eye)" fill="#f4f7ff">
+    <rect x="430" y="413" width="60" height="172" rx="30"/>
+    <rect x="534" y="413" width="60" height="172" rx="30"/>
+  </g>
+</svg>
