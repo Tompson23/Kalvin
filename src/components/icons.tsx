@@ -8,6 +8,8 @@ import {
   CaretDown as PCaretDown,
   PencilSimple as PPencilSimple,
   ArrowDown as PArrowDown,
+  Microphone as PMicrophone, Stop as PStop, Lightbulb as PLightbulb, Notebook as PNotebook, NotePencil as PNotePencil, ChatCircleDots as PChatCircleDots,
+  PushPin as PPushPin, Waveform as PWaveform, MagnifyingGlass as PMagnifyingGlass, Heartbeat as PHeartbeat,
 } from '@phosphor-icons/react';
 import type { Icon as PIcon } from '@phosphor-icons/react';
 
@@ -168,3 +170,13 @@ export const PencilSimple = make(PPencilSimple);
 export const CaretLeft = make(PCaretLeft, true);
 export const CaretRight = make(PCaretRight, true);
 export const ArrowDown = make(PArrowDown, true);
+export const Microphone = make(PMicrophone);
+export const StopIcon = make(PStop);
+export const Lightbulb = make(PLightbulb);
+export const Notebook = make(PNotebook);
+export const NotePencil = make(PNotePencil);
+export const ChatDots = make(PChatCircleDots);
+export const PushPin = make(PPushPin);
+export const Waveform = make(PWaveform, true);
+export const Search = make(PMagnifyingGlass, true);
+export const Heartbeat = make(PHeartbeat);

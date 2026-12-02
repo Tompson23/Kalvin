@@ -7,7 +7,8 @@ export type Route =
   | { name: 'project'; id: string }
   | { name: 'goal'; id: string }
   | { name: 'inbox' }
-  | { name: 'history' };
+  | { name: 'history' }
+  | { name: 'journal' };
 
 export type SheetState =
   | { kind: 'task'; task: Task; isNew: boolean }

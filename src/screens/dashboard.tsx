@@ -1,7 +1,7 @@
 /** Secțiunile Dashboard-ului */
 import { useMemo, useState } from 'react';
 import {
-  Briefcase, CalendarClock, CaretDown, CaretLeft, CaretRight, Check, Fire, FolderSimple, Pause, Play, Plus, Rows, SkipForward, Sparkle, Target, Timer, TrendDown, TrendUp, User, ArrowCounterClockwise,
+  Briefcase, CalendarClock, CaretDown, CaretLeft, CaretRight, Check, Fire, FolderSimple, Pause, Play, Plus, Rows, SkipForward, Notebook, Target, Timer, TrendDown, TrendUp, User, ArrowCounterClockwise,
 } from '../components/icons';
 import { Area, Task } from '../types';
 import { SubtaskLine } from '../components/SubtaskLine';
@@ -15,7 +15,7 @@ import { ProjectMark } from '../components/ProjectMark';
 import { AreaChart, BarChart, DonutChart } from '../components/charts';
 import { useNow } from '../components/Timer';
 import { MOOD_COLOR } from '../kalvin/engine';
-import { kalvinPanel, useKalvin } from '../kalvin/state';
+import { useKalvin } from '../kalvin/state';
 import { fmtMin, relDue, dueAt } from '../kalvin/engine';
 import { pomo, phaseMinutes, remainingMs, usePomo } from '../pomodoro';
 import { fmtNum } from '../components/GoalWizard';
@@ -59,7 +59,7 @@ export function QuickActions() {
     { l: 'Task nou', i: <Plus size={22} />, c: 'var(--text)', f: () => nav.open({ kind: 'task', isNew: true, task: newTask() }) },
     { l: 'Obiectiv', i: <Target size={22} />, c: '#a855f7', f: () => nav.open({ kind: 'goal', isNew: true, goal: newGoal() }) },
     { l: 'Pomodoro', i: <Timer size={22} />, c: '#ff5b8a', f: () => document.getElementById('pomodoro')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) },
-    { l: 'Insights', i: <Sparkle size={22} />, c: '#42f5a7', f: () => kalvinPanel.open() },
+    { l: 'Jurnal', i: <Notebook size={22} />, c: '#42f5a7', f: () => nav.push({ name: 'journal' }) },
     { l: 'Istoric', i: <Check size={22} />, c: '#75d7ff', f: () => nav.push({ name: 'history' }) },
   ];
   return (

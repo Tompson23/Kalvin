@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BarChart3, CalendarDays, FolderKanban, CheckCircle2, Inbox, Plus, Settings2, Sun, Target } from './components/icons';
+import { BarChart3, CalendarDays, FolderKanban, CheckCircle2, Inbox, Notebook, Plus, Settings2, Sun, Target } from './components/icons';
 import { actions, getState, hasContent, newTask, useStore } from './store';
 import { goalStats } from './logic';
 import { haptic, nav, Tab, useUI } from './ui';
@@ -9,6 +9,7 @@ import { Today } from './screens/Today';
 import { Calendar } from './screens/Calendar';
 import { InboxScreen, ProjectDetail, Projects } from './screens/Projects';
 import { HistoryScreen } from './screens/History';
+import { JournalScreen } from './screens/Journal';
 import { GoalDetail, Goals } from './screens/Goals';
 import { Stats } from './screens/Stats';
 import { TaskEditor } from './components/TaskEditor';
@@ -200,6 +201,7 @@ function Main() {
   else if (route?.name === 'goal') screen = <GoalDetail key={'g' + route.id} id={route.id} />;
   else if (route?.name === 'inbox') screen = <InboxScreen key="inbox" />;
   else if (route?.name === 'history') screen = <HistoryScreen key="history" />;
+  else if (route?.name === 'journal') screen = <JournalScreen key="journal" />;
   else if (tab === 'today') screen = <Today key="today" />;
   else if (tab === 'calendar') screen = <Calendar key="cal" />;
   else if (tab === 'projects') screen = <Projects key="proj" />;
@@ -289,6 +291,9 @@ function Sidebar() {
       })}
       <button className={`side-item ${route?.name === 'inbox' ? 'on' : ''}`} onClick={() => { nav.tab('projects'); nav.push({ name: 'inbox' }); }}>
         <span className="side-ico gtile" style={{ ['--g' as string]: '#7c83ff' }}><Inbox size={16} /></span> <span className="grow">Inbox</span> {inboxCount > 0 && <span className="count">{inboxCount}</span>}
+      </button>
+      <button className={`side-item ${route?.name === 'journal' ? 'on' : ''}`} onClick={() => { nav.tab('today'); nav.push({ name: 'journal' }); }}>
+        <span className="side-ico gtile"><Notebook size={16} /></span> <span className="grow">Jurnal</span>
       </button>
       <button className={`side-item ${route?.name === 'history' ? 'on' : ''}`} onClick={() => { nav.tab('today'); nav.push({ name: 'history' }); }}>
         <span className="side-ico gtile" style={{ ['--g' as string]: '#51cf66' }}><CheckCircle2 size={16} /></span> <span className="grow">Istoric</span>

@@ -205,6 +205,33 @@ export interface Settings {
   mascot: 'right' | 'left' | 'hidden';
 }
 
+/** Tipul unei intrări din jurnal */
+export type JournalKind = 'thought' | 'idea' | 'note' | 'feeling';
+
+/** Înregistrarea vocală atașată (fișierul stă în IndexedDB local + Firestore, pe bucăți) */
+export interface JournalAudio {
+  /** durata, în secunde */
+  duration: number;
+  mime: string;
+  /** dimensiunea în octeți */
+  size: number;
+}
+
+export interface JournalEntry {
+  id: string;
+  kind: JournalKind;
+  area: Area;
+  title: string;
+  /** textul scris sau transcriptul (editabil) */
+  text: string;
+  /** starea de spirit 1–5 (opțional) */
+  mood: number | null;
+  audio: JournalAudio | null;
+  pinned: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface AppState {
   version: number;
   tasks: Task[];
@@ -212,6 +239,7 @@ export interface AppState {
   goals: Goal[];
   categories: Category[];
   habits: Habit[];
+  journal: JournalEntry[];
   settings: Settings;
 }
 

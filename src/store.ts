@@ -1,5 +1,5 @@
 import { useRef, useSyncExternalStore } from 'react';
-import { AppState, Category, Goal, Habit, Project, Section, Subtask, Task, ThemeId, TimeEntry, UserProfile } from './types';
+import { AppState, Category, Goal, Habit, Project, Section, Subtask, Task, ThemeId, TimeEntry, UserProfile, JournalEntry } from './types';
 import { addDays, diffDays, todayKey } from './date';
 
 const BASE_KEY = 'kalvin.state.v1';
@@ -64,7 +64,25 @@ function emptyState(): AppState {
     goals: [],
     categories: defaultCategories(),
     habits: [],
+    journal: [],
     settings: { name: '', onboarded: false, dayStart: 6, dayEnd: 24, theme: localTheme(), workStart: '08:00', workEnd: '21:00', workDays: [0, 1, 2, 3, 4, 5, 6], lunchStart: null, lunchEnd: null, profile: defaultProfile(), onboardStep: 0, vacationUntil: null, breakUntil: null, warnHours: 24, mascot: 'right' },
+  };
+}
+
+export function newEntry(p: Partial<JournalEntry> = {}): JournalEntry {
+  const now = Date.now();
+  return {
+    id: uid(),
+    kind: 'thought',
+    area: 'personal',
+    title: '',
+    text: '',
+    mood: null,
+    audio: null,
+    pinned: false,
+    createdAt: now,
+    updatedAt: now,
+    ...p,
   };
 }
 
@@ -148,7 +166,8 @@ export function normalizeGoal(g: Partial<Goal>): Goal {
   return newGoal({ ...g, startDate: g.startDate || startDefault });
 }
 
-export function normalizeItem(c: 'tasks' | 'projects' | 'goals' | 'habits' | 'categories', item: any): any {
+export function normalizeItem(c: 'tasks' | 'projects' | 'goals' | 'habits' | 'categories' | 'journal', item: any): any {
+  if (c === 'journal') return newEntry(item);
   if (c === 'tasks') return newTask(item);
   if (c === 'projects') return newProject(item);
   if (c === 'goals') return normalizeGoal(item);
@@ -179,6 +198,7 @@ function migrate(s: Partial<AppState>): AppState {
     projects: (s.projects || []).map((p) => newProject(p)),
     goals: (s.goals || []).map((g) => normalizeGoal(g)),
     habits: (s.habits || []).map((h) => newHabit(h)),
+    journal: (s.journal || []).map((e) => newEntry(e)),
     categories: s.categories || base.categories,
     version: VERSION,
   };
@@ -517,6 +537,13 @@ export const actions = {
       tasks: s.tasks.map((t) => (t.goalId === id ? { ...t, goalId: null } : t)),
       projects: s.projects.map((p) => (p.goalId === id ? { ...p, goalId: null } : p)),
     }));
+  },
+  saveEntry(e: JournalEntry) {
+    const x = { ...e, updatedAt: Date.now() };
+    setState((s) => ({ ...s, journal: upsert(s.journal, x) }));
+  },
+  deleteEntry(id: string) {
+    setState((s) => ({ ...s, journal: s.journal.filter((e) => e.id !== id) }));
   },
   saveHabit(h: Habit) {
     setState((s) => ({ ...s, habits: upsert(s.habits, h) }));

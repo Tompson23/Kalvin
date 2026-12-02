@@ -18,7 +18,7 @@ import { TEMPLATES } from './GoalWizard';
 import { Icon } from './Icon';
 import {
   ArrowLeft, ArrowRight, BarChart3, Briefcase, CalendarDays, Check, CheckCircle2, Clock, FolderKanban, Inbox, Laptop,
-  Minus, Plus, Repeat, Smartphone, Sparkles, Target, Timer, User, X,
+  Minus, Notebook, Plus, Repeat, Smartphone, Sparkles, Target, Timer, User, X,
 } from './icons';
 import { firstName, rankTemplates, scheduleError, scheduleFor, Schedule, suggestedArea, USES, WORK_MODES, workMinutes } from '../onboarding';
 
@@ -728,6 +728,10 @@ const TOUR: { icon: React.ReactNode; color: string; eyebrow: string; title: stri
   {
     icon: <BarChart3 size={28} />, color: '#06b6d4', eyebrow: 'Statistici', title: 'Cum evoluezi, în cifre.',
     points: ['Rată de finalizare și trend pe săptămâni', 'Seria de zile (streak) și timp de focus', 'Categorii, activitate și harta obiceiurilor'],
+  },
+  {
+    icon: <Notebook size={28} />, color: '#e11d48', eyebrow: 'Jurnal', title: 'Gânduri, idei și stări, scris sau vocal.',
+    points: ['Din Dashboard: butonul Jurnal', 'Vorbește, iar Kalvin scrie textul în timp ce înregistrezi', 'Păstrezi vocalul, transcriptul sau amândouă și le editezi oricând', 'Separat pe Work și Personal, cu căutare și stare de spirit'],
   },
   {
     icon: <Inbox size={28} />, color: '#6366f1', eyebrow: 'Kalvin plutitor', title: 'Asistentul tău, mereu la un tap.',

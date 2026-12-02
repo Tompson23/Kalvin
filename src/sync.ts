@@ -75,6 +75,19 @@ async function flush() {
     }
     for (const item of a) if (!nextIds.has(item.id)) ops.push({ type: 'del', path: ['users', currentUid, c, item.id] });
   }
+  // Jurnalul: scris separat, ca o problemă aici (ex. reguli încă nepublicate) să nu blocheze restul
+  const jops: { type: 'set' | 'del'; id: string; data?: DocumentData }[] = [];
+  if (prev.journal !== next.journal) {
+    const prevMap = new Map(prev.journal.map((x) => [x.id, x]));
+    const nextIds = new Set<string>();
+    for (const e of next.journal) {
+      nextIds.add(e.id);
+      if (prevMap.get(e.id) !== e) jops.push({ type: 'set', id: e.id, data: strip(e) });
+    }
+    for (const e of prev.journal) if (!nextIds.has(e.id)) jops.push({ type: 'del', id: e.id });
+  }
+  if (jops.length) void writeJournal(currentUid, jops);
+
   if (prev.settings !== next.settings) {
     ops.push({ type: 'set', path: ['users', currentUid], data: { settings: strip(next.settings), version: next.version, updatedAt: Date.now() } });
   }
@@ -101,6 +114,51 @@ async function flush() {
     console.error('Kalvin sync error', e);
     setSession({ sync: 'error', error: 'Nu am putut sincroniza. Verifică conexiunea.' });
   }
+}
+
+/* ───────── Jurnal: sincronizare tolerantă la erori ───────── */
+
+const PENDING_KEY = 'kalvin.journalPending';
+function pendingJournal(): Record<string, 'set' | 'del'> {
+  try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '{}'); } catch { return {}; }
+}
+function savePending(p: Record<string, 'set' | 'del'>) {
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch { /* ignore */ }
+}
+
+async function writeJournal(uid: string, jops: { type: 'set' | 'del'; id: string; data?: DocumentData }[]) {
+  if (!db) return;
+  try {
+    for (let i = 0; i < jops.length; i += 450) {
+      const batch = writeBatch(db);
+      for (const op of jops.slice(i, i + 450)) {
+        const ref = doc(db, 'users', uid, 'journal', op.id);
+        if (op.type === 'set') batch.set(ref, op.data!);
+        else batch.delete(ref);
+      }
+      await batch.commit();
+    }
+  } catch (e) {
+    // le reținem și le retrimitem la următoarea conectare reușită
+    console.warn('Kalvin: jurnalul nu s-a sincronizat încă', e);
+    const p = pendingJournal();
+    for (const op of jops) p[op.id] = op.type;
+    savePending(p);
+  }
+}
+
+/** La primul snapshot reușit: retrimite ce n-a putut urca înainte */
+function retryPendingJournal(uid: string) {
+  const p = pendingJournal();
+  const ids = Object.keys(p);
+  if (!ids.length) return;
+  savePending({});
+  const cur = getState().journal;
+  const ops = ids.map((id) => {
+    const e = cur.find((x) => x.id === id);
+    return e ? { type: 'set' as const, id, data: strip(e) } : { type: 'del' as const, id };
+  });
+  void writeJournal(uid, ops);
 }
 
 function queueFlush() {
@@ -163,7 +221,7 @@ async function startSync(user: User) {
       ? { ...seed, settings: { ...seed.settings, name: seed.settings.name || name, onboarded: true } }
       : { ...local, categories: local.categories.length ? local.categories : defaultCategories(), settings: { ...local.settings, name } };
     // pornim de la o stare „goală” sincronizată, ca diff-ul să urce tot
-    lastSynced = { ...base, tasks: [], projects: [], goals: [], habits: [], categories: [], settings: { ...base.settings, name: '\u0000' } };
+    lastSynced = { ...base, tasks: [], projects: [], goals: [], habits: [], categories: [], journal: [], settings: { ...base.settings, name: '\u0000' } };
     setRemoteState(() => base);
     void flush();
     if (seed && seed === guest) clearGuestState();
@@ -196,6 +254,27 @@ async function startSync(user: User) {
       )
     );
   }
+  let journalFirst = true;
+  unsubs.push(
+    onSnapshot(
+      collection(db, 'users', user.uid, 'journal'),
+      (snap) => {
+        if (currentUid !== user.uid) return;
+        const pend = pendingJournal();
+        const remote = snap.docs.map((d) => normalizeItem('journal', d.data()));
+        applyRemote((s) => {
+          // păstrăm intrările locale încă netrimise
+          const keep = s.journal.filter((e) => pend[e.id] === 'set' && !remote.some((r) => r.id === e.id));
+          return { ...s, journal: mergeById(s.journal, [...remote, ...keep]) };
+        });
+        if (journalFirst) {
+          journalFirst = false;
+          retryPendingJournal(user.uid);
+        }
+      },
+      (err) => console.warn('Kalvin: jurnalul nu se poate citi din cloud încă', err.code)
+    )
+  );
   unsubs.push(
     onSnapshot(doc(db, 'users', user.uid), (snap) => {
       if (currentUid !== user.uid) return;
@@ -284,4 +363,9 @@ export function clearSessionError() {
 /** Numele introdus la creare cont ajunge după primul eveniment de autentificare */
 export function setSessionUserName(name: string) {
   if (session.user) setSession({ user: { ...session.user, name } });
+}
+
+/** uid-ul utilizatorului conectat (pentru fișierele audio din jurnal) */
+export function getSessionUid(): string | null {
+  return session.user?.uid || null;
 }

@@ -15,6 +15,7 @@ function base(): AppState {
   return {
     version: 1,
     tasks: [],
+    journal: [],
     projects: [],
     goals: [],
     habits: [],

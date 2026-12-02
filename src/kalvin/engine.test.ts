@@ -13,6 +13,7 @@ function state(p: Partial<AppState> = {}, settings: Partial<AppState['settings']
   return {
     version: 1,
     tasks: [],
+    journal: [],
     projects: [],
     goals: [],
     habits: [],
